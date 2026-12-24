@@ -35,7 +35,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/projects", body={"name": name, "slug": slug})
+        _body = {"name": name, "slug": slug}
+        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/projects", body=_body)
 
     def get_project(
         self,
@@ -64,7 +65,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/projects/{_seg(project_id, 'project_id')}", body={"name": name, "slug": slug, "access": access, "environment_access": environment_access})
+        _body = {"name": name, "slug": slug, "access": access, "environment_access": environment_access}
+        return self._transport.request("PATCH", f"/api/v1/projects/{_seg(project_id, 'project_id')}", body=_body)
 
     def delete_project(
         self,
@@ -167,7 +169,8 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/services", body={"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "env": env, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "rate_limits": rate_limits, "secrets": secrets, "volumes": volumes})
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "env": env, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "rate_limits": rate_limits, "secrets": secrets, "volumes": volumes}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/services", body=_body)
 
     def get_service(
         self,
@@ -231,7 +234,8 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        return self._transport.request("PATCH", f"/api/v1/services/{_seg(service_id, 'service_id')}", body={"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "rate_limits": rate_limits})
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "rate_limits": rate_limits}
+        return self._transport.request("PATCH", f"/api/v1/services/{_seg(service_id, 'service_id')}", body=_body)
 
     def delete_service(
         self,
@@ -262,7 +266,8 @@ class Api:
             limit: How many
             cursor: Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/activity", query={"limit": limit, "cursor": cursor})
+        _query = {"limit": limit, "cursor": cursor}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/activity", query=_query)
 
     def get_traffic_rules(
         self,
@@ -289,7 +294,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/rules", body={"rules": rules, "version": version})
+        _body = {"rules": rules, "version": version}
+        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/rules", body=_body)
 
     def get_traffic_rule_hits(
         self,
@@ -316,7 +322,8 @@ class Api:
 
         Works with a token.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/rules/check", body={"request": request, "rules": rules})
+        _body = {"request": request, "rules": rules}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/rules/check", body=_body)
 
     def move_service(
         self,
@@ -331,7 +338,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/move", body={"region": region, "without_data": without_data})
+        _body = {"region": region, "without_data": without_data}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/move", body=_body)
 
     def set_variables(
         self,
@@ -346,7 +354,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/variables", body={"env": env, "secrets": secrets})
+        _body = {"env": env, "secrets": secrets}
+        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/variables", body=_body)
 
     def deploy_variables(
         self,
@@ -385,7 +394,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/volumes", body={"name": name, "mount_path": mount_path, "size_gb": size_gb, "grow_up_to_gb": grow_up_to_gb})
+        _body = {"name": name, "mount_path": mount_path, "size_gb": size_gb, "grow_up_to_gb": grow_up_to_gb}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/volumes", body=_body)
 
     def update_volume(
         self,
@@ -402,7 +412,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/volumes/{_seg(volume_id, 'volume_id')}", body={"size_gb": size_gb, "room_for_gb": room_for_gb, "auto_grow": auto_grow, "grow_up_to_gb": grow_up_to_gb})
+        _body = {"size_gb": size_gb, "room_for_gb": room_for_gb, "auto_grow": auto_grow, "grow_up_to_gb": grow_up_to_gb}
+        return self._transport.request("PATCH", f"/api/v1/volumes/{_seg(volume_id, 'volume_id')}", body=_body)
 
     def delete_volume(
         self,
@@ -469,7 +480,8 @@ class Api:
             limit: How many
             cursor: Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/deployments", query={"limit": limit, "cursor": cursor})
+        _query = {"limit": limit, "cursor": cursor}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/deployments", query=_query)
 
     def list_organization_deployments(
         self,
@@ -492,7 +504,8 @@ class Api:
             limit: How many
             cursor: Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more
         """
-        return self._transport.request("GET", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/deployments", query={"project_id": project_id, "status": status, "limit": limit, "cursor": cursor})
+        _query = {"project_id": project_id, "status": status, "limit": limit, "cursor": cursor}
+        return self._transport.request("GET", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/deployments", query=_query)
 
     def restart_service(
         self,
@@ -519,7 +532,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/deploy", body={"staged": staged, "hold": hold})
+        _body = {"staged": staged, "hold": hold}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/deploy", body=_body)
 
     def promote_deployment(
         self,
@@ -560,7 +574,8 @@ class Api:
         Args:
             log_tail: Only the last this many characters of `log`, with `log_size` its whole length: for following a build as it goes.
         """
-        return self._transport.request("GET", f"/api/v1/deployments/{_seg(deployment_id, 'deployment_id')}", query={"log_tail": log_tail})
+        _query = {"log_tail": log_tail}
+        return self._transport.request("GET", f"/api/v1/deployments/{_seg(deployment_id, 'deployment_id')}", query=_query)
 
     def rollback_service(
         self,
@@ -574,7 +589,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/rollback", body={"deployment_id": deployment_id})
+        _body = {"deployment_id": deployment_id}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/rollback", body=_body)
 
     def redeploy(
         self,
@@ -607,7 +623,8 @@ class Api:
             server: The server to read from, when it runs on several.
             container: Which of its containers there: 1 its own (the default), 2 and up one added under load (`instances[].containers`).
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/logs", query={"tail": tail, "server": server, "container": container})
+        _query = {"tail": tail, "server": server, "container": container}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/logs", query=_query)
 
     def get_service_metrics(
         self,
@@ -628,7 +645,8 @@ class Api:
             server: Only this server's share.
             container: With server: only this container (1 its own, 2 and up added under load).
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/metrics", query={"range": range, "server": server, "container": container})
+        _query = {"range": range, "server": server, "container": container}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/metrics", query=_query)
 
     def list_requests(
         self,
@@ -653,7 +671,8 @@ class Api:
             path: Only requests whose path has this in it.
             from_: Only these: internet, inside (from the project's own services), or one service's name.
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/requests", query={"cursor": cursor, "limit": limit, "status": status, "path": path, "from": from_})
+        _query = {"cursor": cursor, "limit": limit, "status": status, "path": path, "from": from_}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/requests", query=_query)
 
     def list_request_history(
         self,
@@ -682,7 +701,8 @@ class Api:
             from_: internet, inside, or one of the project's services by name
             limit: At most this many
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/requests/history", query={"since": since, "until": until, "before": before, "status": status, "path": path, "from": from_, "limit": limit})
+        _query = {"since": since, "until": until, "before": before, "status": status, "path": path, "from": from_, "limit": limit}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/requests/history", query=_query)
 
     def list_connections(
         self,
@@ -701,7 +721,8 @@ class Api:
             cursor: Where the last answer left off (its cursor): only what came after.
             limit: At most this many, the newest
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/connections", query={"cursor": cursor, "limit": limit})
+        _query = {"cursor": cursor, "limit": limit}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/connections", query=_query)
 
     def get_diagnosis(
         self,
@@ -730,7 +751,8 @@ class Api:
         Args:
             limit: At most this many, the newest (default 50, at most 200).
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/crashes", query={"limit": limit})
+        _query = {"limit": limit}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/crashes", query=_query)
 
     def get_project_metrics_now(
         self,
@@ -759,7 +781,8 @@ class Api:
         Args:
             range: The time span
         """
-        return self._transport.request("GET", f"/api/v1/projects/{_seg(project_id, 'project_id')}/metrics", query={"range": range})
+        _query = {"range": range}
+        return self._transport.request("GET", f"/api/v1/projects/{_seg(project_id, 'project_id')}/metrics", query=_query)
 
     def get_project_metrics_last_hour(
         self,
@@ -845,7 +868,9 @@ class Api:
             config_wins: Settings changed in the dashboard since alf.toml set them go back to the file's (otherwise the dashboard's stay).
             format: `text`: lines of key=value, then `---` and text to show, which is what the deploy tool reads. Left out: JSON, as described here.
         """
-        return self._transport.request("POST", "/api/v1/push", query={"project": project, "organization": organization, "base": base, "environment": environment, "create": create, "from": from_, "review": review, "compose": compose, "found": found, "dockerfile": dockerfile, "context": context, "service": service, "profiles": profiles, "dir": dir, "message": message, "commit": commit, "branch": branch, "hold": hold, "staged": staged, "group": group, "config_wins": config_wins, "format": format}, body={"config": config, "compose": body_compose, "manifest": manifest})
+        _query = {"project": project, "organization": organization, "base": base, "environment": environment, "create": create, "from": from_, "review": review, "compose": compose, "found": found, "dockerfile": dockerfile, "context": context, "service": service, "profiles": profiles, "dir": dir, "message": message, "commit": commit, "branch": branch, "hold": hold, "staged": staged, "group": group, "config_wins": config_wins, "format": format}
+        _body = {"config": config, "compose": body_compose, "manifest": manifest}
+        return self._transport.request("POST", "/api/v1/push", query=_query, body=_body)
 
     def end_push_environment(
         self,
@@ -863,7 +888,8 @@ class Api:
             organization: For a login naming the project by its name.
             environment: The environment's name.
         """
-        return self._transport.request("DELETE", "/api/v1/push", query={"project": project, "organization": organization, "environment": environment})
+        _query = {"project": project, "organization": organization, "environment": environment}
+        return self._transport.request("DELETE", "/api/v1/push", query=_query)
 
     def list_domains(
         self,
@@ -888,7 +914,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/domains", body={"hostname": hostname, "prevalidate": prevalidate})
+        _body = {"hostname": hostname, "prevalidate": prevalidate}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/domains", body=_body)
 
     def update_domain(
         self,
@@ -902,7 +929,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/domains/{_seg(domain_id, 'domain_id')}", body={"prevalidate": prevalidate})
+        _body = {"prevalidate": prevalidate}
+        return self._transport.request("PATCH", f"/api/v1/domains/{_seg(domain_id, 'domain_id')}", body=_body)
 
     def delete_domain(
         self,
@@ -943,7 +971,8 @@ class Api:
             limit: How many
             cursor: Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more
         """
-        return self._transport.request("GET", f"/api/v1/domains/{_seg(domain_id, 'domain_id')}/subdomains", query={"limit": limit, "cursor": cursor})
+        _query = {"limit": limit, "cursor": cursor}
+        return self._transport.request("GET", f"/api/v1/domains/{_seg(domain_id, 'domain_id')}/subdomains", query=_query)
 
     def add_subdomain(
         self,
@@ -955,7 +984,8 @@ class Api:
 
         For an app that gives each of its customers a subdomain (`acme.customer.com`): what it calls when one signs up, with its deploy token. The wildcard has to be proved first. It answers 201 with the subdomain, or 200 with it when it was there already (`created: false`), so calling again is safe. Each subdomain gets its own certificate, usually within a minute; there's a limit per plan.
         """
-        return self._transport.request("POST", f"/api/v1/domains/{_seg(domain_id, 'domain_id')}/subdomains", body={"name": name})
+        _body = {"name": name}
+        return self._transport.request("POST", f"/api/v1/domains/{_seg(domain_id, 'domain_id')}/subdomains", body=_body)
 
     def list_ports(
         self,
@@ -985,7 +1015,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/ports", body={"protocol": protocol, "target_port": target_port, "allow": allow, "domain": domain, "tls": tls})
+        _body = {"protocol": protocol, "target_port": target_port, "allow": allow, "domain": domain, "tls": tls}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/ports", body=_body)
 
     def update_port(
         self,
@@ -1002,7 +1033,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/ports/{_seg(port_id, 'port_id')}", body={"target_port": target_port, "allow": allow, "domain": domain, "tls": tls})
+        _body = {"target_port": target_port, "allow": allow, "domain": domain, "tls": tls}
+        return self._transport.request("PATCH", f"/api/v1/ports/{_seg(port_id, 'port_id')}", body=_body)
 
     def close_port(
         self,
@@ -1076,7 +1108,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/ip/ports", body={"port": port, "protocol": protocol, "allow": allow})
+        _body = {"port": port, "protocol": protocol, "allow": allow}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/ip/ports", body=_body)
 
     def update_ip_port(
         self,
@@ -1088,7 +1121,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/ip-ports/{_seg(ip_port_id, 'ip_port_id')}", body={"allow": allow})
+        _body = {"allow": allow}
+        return self._transport.request("PATCH", f"/api/v1/ip-ports/{_seg(ip_port_id, 'ip_port_id')}", body=_body)
 
     def close_ip_port(
         self,
@@ -1112,7 +1146,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PUT", f"/api/v1/projects/{_seg(project_id, 'project_id')}/canvas", body={"positions": positions})
+        _body = {"positions": positions}
+        return self._transport.request("PUT", f"/api/v1/projects/{_seg(project_id, 'project_id')}/canvas", body=_body)
 
     def arrange_canvas(
         self,
@@ -1126,7 +1161,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/canvas/arrange", body={"groups": groups})
+        _body = {"groups": groups}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/canvas/arrange", body=_body)
 
     def list_groups(
         self,
@@ -1153,7 +1189,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/groups", body={"name": name, "color": color, "service_ids": service_ids, "bucket_ids": bucket_ids})
+        _body = {"name": name, "color": color, "service_ids": service_ids, "bucket_ids": bucket_ids}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/groups", body=_body)
 
     def update_group(
         self,
@@ -1170,7 +1207,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/groups/{_seg(group_id, 'group_id')}", body={"name": name, "color": color, "service_ids": service_ids, "bucket_ids": bucket_ids})
+        _body = {"name": name, "color": color, "service_ids": service_ids, "bucket_ids": bucket_ids}
+        return self._transport.request("PATCH", f"/api/v1/groups/{_seg(group_id, 'group_id')}", body=_body)
 
     def delete_group(
         self,
@@ -1210,7 +1248,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/templates/{_seg(slug, 'slug')}/deploy", body={"variables": variables, "keep_computers": keep_computers})
+        _body = {"variables": variables, "keep_computers": keep_computers}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/templates/{_seg(slug, 'slug')}/deploy", body=_body)
 
     def deploy_from_url(
         self,
@@ -1228,7 +1267,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/deploy-button", body={"variables": variables, "keep_computers": keep_computers, "url": url, "commit": commit, "sha256": sha256})
+        _body = {"variables": variables, "keep_computers": keep_computers, "url": url, "commit": commit, "sha256": sha256}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/deploy-button", body=_body)
 
     def list_own_templates(
         self,
@@ -1255,7 +1295,8 @@ class Api:
         Args:
             month: The month as YYYY-MM (default: this one).
         """
-        return self._transport.request("GET", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/usage", query={"month": month})
+        _query = {"month": month}
+        return self._transport.request("GET", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/usage", query=_query)
 
     def get_code(
         self,
@@ -1284,7 +1325,8 @@ class Api:
         Args:
             deployment_id: A version other than the one that runs now
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/code/files", query={"deployment_id": deployment_id})
+        _query = {"deployment_id": deployment_id}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/code/files", query=_query)
 
     def get_code_file(
         self,
@@ -1303,7 +1345,8 @@ class Api:
             path: The file, as the list gives its path
             deployment_id: A version other than the one that runs now
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/code/file", query={"path": path, "deployment_id": deployment_id})
+        _query = {"path": path, "deployment_id": deployment_id}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/code/file", query=_query)
 
     def list_snapshots(
         self,
@@ -1331,7 +1374,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/volumes/{_seg(volume_id, 'volume_id')}/snapshots", body={"note": note, "freeze": freeze, "offsite": offsite})
+        _body = {"note": note, "freeze": freeze, "offsite": offsite}
+        return self._transport.request("POST", f"/api/v1/volumes/{_seg(volume_id, 'volume_id')}/snapshots", body=_body)
 
     def set_snapshot_schedule(
         self,
@@ -1347,7 +1391,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PUT", f"/api/v1/volumes/{_seg(volume_id, 'volume_id')}/snapshot-schedule", body={"every_h": every_h, "keep": keep, "offsite": offsite})
+        _body = {"every_h": every_h, "keep": keep, "offsite": offsite}
+        return self._transport.request("PUT", f"/api/v1/volumes/{_seg(volume_id, 'volume_id')}/snapshot-schedule", body=_body)
 
     def restore_snapshot(
         self,
@@ -1403,7 +1448,8 @@ class Api:
 
         Works with a token that may run commands.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/exec", body={"command": command, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env, "server_id": server_id})
+        _body = {"command": command, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env, "server_id": server_id}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/exec", body=_body)
 
     def list_environments(
         self,
@@ -1428,7 +1474,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/environments", body={"name": name, "copy_of": copy_of})
+        _body = {"name": name, "copy_of": copy_of}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/environments", body=_body)
 
     def delete_environment(
         self,
@@ -1458,7 +1505,8 @@ class Api:
         Args:
             into: The other environment's project id.
         """
-        return self._transport.request("GET", f"/api/v1/projects/{_seg(project_id, 'project_id')}/push", query={"into": into})
+        _query = {"into": into}
+        return self._transport.request("GET", f"/api/v1/projects/{_seg(project_id, 'project_id')}/push", query=_query)
 
     def push_environment(
         self,
@@ -1476,7 +1524,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/push", body={"into_project_id": into_project_id, "services": services, "move": move, "settings": settings, "review": review})
+        _body = {"into_project_id": into_project_id, "services": services, "move": move, "settings": settings, "review": review}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/push", body=_body)
 
     def get_waiting_push(
         self,
@@ -1502,7 +1551,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/push/waiting", body={"seen": seen})
+        _body = {"seen": seen}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/push/waiting", body=_body)
 
     def discard_waiting_push(
         self,
@@ -1549,7 +1599,8 @@ class Api:
             server_id: Only this server's
             container: With `server_id`: only this container there (1 its own, 2 and up added under load)
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/logs/search", query={"q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "errors": errors, "limit": limit, "server_id": server_id, "container": container})
+        _query = {"q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "errors": errors, "limit": limit, "server_id": server_id, "container": container}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/logs/search", query=_query)
 
     def search_project_logs(
         self,
@@ -1580,7 +1631,8 @@ class Api:
             errors: Only errors: lines that name such a level, and those on stderr that name none
             limit: How many lines, the newest that match
         """
-        return self._transport.request("GET", f"/api/v1/projects/{_seg(project_id, 'project_id')}/logs/search", query={"service_id": service_id, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "errors": errors, "limit": limit})
+        _query = {"service_id": service_id, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "errors": errors, "limit": limit}
+        return self._transport.request("GET", f"/api/v1/projects/{_seg(project_id, 'project_id')}/logs/search", query=_query)
 
     def get_log_span(
         self,
@@ -1609,7 +1661,8 @@ class Api:
         Args:
             hours: How far back, three days at most
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/errors", query={"hours": hours})
+        _query = {"hours": hours}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/errors", query=_query)
 
     def list_scheduled_commands(
         self,
@@ -1639,7 +1692,8 @@ class Api:
 
         Works with a token that may run commands.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/scheduled", body={"name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled})
+        _body = {"name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/scheduled", body=_body)
 
     def update_scheduled_command(
         self,
@@ -1657,7 +1711,8 @@ class Api:
 
         Works with a token that may run commands.
         """
-        return self._transport.request("PATCH", f"/api/v1/scheduled/{_seg(job_id, 'job_id')}", body={"name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled})
+        _body = {"name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled}
+        return self._transport.request("PATCH", f"/api/v1/scheduled/{_seg(job_id, 'job_id')}", body=_body)
 
     def delete_scheduled_command(
         self,
@@ -1708,7 +1763,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/alerts", body={"service_id": service_id, "measure": measure, "threshold": threshold, "window_minutes": window_minutes})
+        _body = {"service_id": service_id, "measure": measure, "threshold": threshold, "window_minutes": window_minutes}
+        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/alerts", body=_body)
 
     def create_usual_alerts(
         self,
@@ -1722,7 +1778,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/alerts/watch", body={"service_id": service_id})
+        _body = {"service_id": service_id}
+        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/alerts/watch", body=_body)
 
     def update_alert(
         self,
@@ -1739,7 +1796,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/alerts/{_seg(alert_id, 'alert_id')}", body={"threshold": threshold, "window_minutes": window_minutes, "enabled": enabled})
+        _body = {"threshold": threshold, "window_minutes": window_minutes, "enabled": enabled}
+        return self._transport.request("PATCH", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/alerts/{_seg(alert_id, 'alert_id')}", body=_body)
 
     def delete_alert(
         self,
@@ -1786,7 +1844,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/computers", body={"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions, "project_id": project_id})
+        _body = {"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions, "project_id": project_id}
+        return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/computers", body=_body)
 
     def create_project_computer(
         self,
@@ -1809,7 +1868,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/computers", body={"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions})
+        _body = {"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/computers", body=_body)
 
     def get_computer(
         self,
@@ -1845,7 +1905,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/extend", body={"ttl_hours": ttl_hours})
+        _body = {"ttl_hours": ttl_hours}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/extend", body=_body)
 
     def set_computer_idle(
         self,
@@ -1859,7 +1920,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/idle", body={"idle_minutes": idle_minutes})
+        _body = {"idle_minutes": idle_minutes}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/idle", body=_body)
 
     def stop_computer(
         self,
@@ -1909,7 +1971,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/expose", body={"port": port})
+        _body = {"port": port}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/expose", body=_body)
 
     def share_computer_port(
         self,
@@ -1925,7 +1988,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/ports", body={"port": port, "shared": shared, "public": public})
+        _body = {"port": port, "shared": shared, "public": public}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/ports", body=_body)
 
     def share_computer_ports(
         self,
@@ -1939,7 +2003,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/share-ports", body={"enabled": enabled})
+        _body = {"enabled": enabled}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/share-ports", body=_body)
 
     def set_computer_startup(
         self,
@@ -1953,7 +2018,8 @@ class Api:
 
         Works with a token that may run commands.
         """
-        return self._transport.request("PUT", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/startup", body={"commands": commands})
+        _body = {"commands": commands}
+        return self._transport.request("PUT", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/startup", body=_body)
 
     def resize_computer(
         self,
@@ -1969,7 +2035,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/resize", body={"size": size, "memory_mb": memory_mb, "cpus": cpus})
+        _body = {"size": size, "memory_mb": memory_mb, "cpus": cpus}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/resize", body=_body)
 
     def duplicate_computer(
         self,
@@ -1983,7 +2050,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/duplicate", body={"name": name})
+        _body = {"name": name}
+        return self._transport.request("POST", f"/api/v1/computers/{_seg(computer_id, 'computer_id')}/duplicate", body=_body)
 
     def create_database(
         self,
@@ -2003,7 +2071,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/databases", body={"engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb})
+        _body = {"engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/databases", body=_body)
 
     def connect_database(
         self,
@@ -2017,7 +2086,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/connect", body={"service_id": body_service_id})
+        _body = {"service_id": body_service_id}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/connect", body=_body)
 
     def list_buckets(
         self,
@@ -2043,7 +2113,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/buckets", body={"name": name})
+        _body = {"name": name}
+        return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/buckets", body=_body)
 
     def get_bucket(
         self,
@@ -2068,7 +2139,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PATCH", f"/api/v1/buckets/{_seg(bucket_id, 'bucket_id')}", body={"name": name, "group_id": group_id})
+        _body = {"name": name, "group_id": group_id}
+        return self._transport.request("PATCH", f"/api/v1/buckets/{_seg(bucket_id, 'bucket_id')}", body=_body)
 
     def delete_bucket(
         self,
@@ -2106,7 +2178,8 @@ class Api:
 
         Works with a token that may deploy.
         """
-        return self._transport.request("POST", f"/api/v1/buckets/{_seg(bucket_id, 'bucket_id')}/connect", body={"service_id": service_id})
+        _body = {"service_id": service_id}
+        return self._transport.request("POST", f"/api/v1/buckets/{_seg(bucket_id, 'bucket_id')}/connect", body=_body)
 
     def list_site_files(
         self,
@@ -2127,7 +2200,8 @@ class Api:
             limit: How many
             cursor: Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more
         """
-        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/site/files", query={"folder": folder, "limit": limit, "cursor": cursor})
+        _query = {"folder": folder, "limit": limit, "cursor": cursor}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/site/files", query=_query)
 
     def get_token(
         self,

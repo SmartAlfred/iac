@@ -116,7 +116,7 @@ export class Transport {
           continue;
         }
         const late = timeout.aborted;
-        throw new AlfError(late ? `${method} ${url.pathname} took too long` : `Couldn't reach ${url.origin}: ${reason(err)}`, { code: late ? "timeout" : "connection_error", details: err });
+        throw new AlfError(late ? `${method} ${url.pathname} took too long (over ${(options.timeoutMs ?? this.timeoutMs) / 1000} s)` : `Couldn't reach ${url.origin}: ${reason(err)}`, { code: late ? "timeout" : "connection_error", details: err });
       }
       if (res.ok) return res;
       const again = res.status === 429 || (safe && [502, 503, 504].includes(res.status));
@@ -131,9 +131,10 @@ export class Transport {
   }
 }
 
-/** An id as part of a path. An empty one, or "..", would make it another endpoint's path. */
+/** An id as part of a path. An empty one, or "..", would make it another endpoint's path; one with
+ *  a space in it is some other argument in the wrong place. */
 export function segment(value: string, name: string): string {
-  if (typeof value !== "string" || !value || value === "." || value === "..") throw new AlfError(`${name} isn't an id: ${JSON.stringify(value)}`, { code: "invalid_argument" });
+  if (typeof value !== "string" || !value || value === "." || value === ".." || /\s/.test(value)) throw new AlfError(`${name} isn't an id: ${JSON.stringify(value) ?? "undefined"}`, { code: "invalid_argument" });
   return encodeURIComponent(value);
 }
 
@@ -143,15 +144,25 @@ const reason = (err: unknown) => {
   return cause?.message || (err as Error).message;
 };
 
+/** What's wrong with which field, a line each: a 422's details as { formErrors, fieldErrors }. */
+function wrongFields(details: unknown): string {
+  const { formErrors, fieldErrors } = (details ?? {}) as { formErrors?: unknown; fieldErrors?: unknown };
+  const lines = Array.isArray(formErrors) ? formErrors.map(String) : [];
+  if (fieldErrors && typeof fieldErrors === "object") {
+    for (const [field, wrong] of Object.entries(fieldErrors)) lines.push(`${field}: ${Array.isArray(wrong) ? wrong.join("; ") : String(wrong)}`);
+  }
+  return lines.map((l) => `\n  ${l}`).join("");
+}
+
 async function refused(res: Response): Promise<AlfError> {
   const text = await res.text();
   try {
     const { error } = JSON.parse(text) as { error: { code?: string | number; message: string; details?: unknown } };
-    if (error?.message) return new AlfError(error.message, { status: res.status, code: typeof error.code === "string" ? error.code : `http_${res.status}`, details: error.details });
+    if (error?.message) return new AlfError(error.message + wrongFields(error.details), { status: res.status, code: typeof error.code === "string" ? error.code : `http_${res.status}`, details: error.details });
   } catch {
     // Not the API's own answer: a gateway's page, say.
   }
-  return new AlfError(`The API answered ${res.status}`, { status: res.status, code: `http_${res.status}`, details: text });
+  return new AlfError(`The API answered ${res.status}${res.statusText && ` ${res.statusText}`}, without saying why`, { status: res.status, code: `http_${res.status}`, details: text });
 }
 
 function pause(attempt: number, retryAfter?: string | null): Promise<void> {

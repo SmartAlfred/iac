@@ -7,13 +7,13 @@ Run your [Alf](https://runalf.com) projects from code: services, databases, buck
 **TypeScript** (Node 20.3 or newer)
 
 ```bash
-npm install https://github.com/SmartAlfred/iac/releases/download/v0.2.0/alf_iac-0.2.0.tgz
+npm install https://github.com/SmartAlfred/iac/releases/download/v0.2.1/alf_iac-0.2.1.tgz
 ```
 
 **Python** (3.10 or newer)
 
 ```bash
-pip install https://github.com/SmartAlfred/iac/releases/download/v0.2.0/alf_iac-0.2.0-py3-none-any.whl
+pip install https://github.com/SmartAlfred/iac/releases/download/v0.2.1/alf_iac-0.2.1-py3-none-any.whl
 ```
 
 With uv: `uv add` and the same address.
@@ -71,7 +71,7 @@ In TypeScript, tools are in camelCase (`push_code` is `alf.tools.pushCode`) and 
 
 ## Errors
 
-Everything refused is an `AlfError`, with a message to show, a `code`, the HTTP `status` (none for a tool) and `details`. `waitForDeployment` / `wait_for_deployment` raises a `DeploymentFailedError` with the end of the log.
+Everything refused is an `AlfError`, with a message that says what went wrong (and, for a refused request, with which field), a `code`, the HTTP `status` (none for a tool) and `details`. `waitForDeployment` / `wait_for_deployment` raises a `DeploymentFailedError` with the end of the log.
 
 Reads are tried again after a lost connection or a gateway error. A change is only sent again after a 429, when it wasn't carried out, so nothing is made twice.
 

@@ -19,13 +19,15 @@ class Tools:
         self,
     ) -> Any:
         """The organization this token works in, what it may do (read, or deploy), and whether it is limited to one project. Call this first."""
-        return self._transport.tool("whoami", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("whoami", _args, read_only=True)
 
     def list_projects(
         self,
     ) -> Any:
         """The organization's projects (a project groups the services of one app, which reach each other by name on a private network), each with its environments. An environment (staging) is a copy inside a project, not a project: its environment_id goes where a tool takes project_id, to work there instead of in production."""
-        return self._transport.tool("list_projects", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("list_projects", _args, read_only=True)
 
     def list_services(
         self,
@@ -37,7 +39,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("list_services", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("list_services", _args, read_only=True)
 
     def get_service(
         self,
@@ -50,7 +53,8 @@ class Tools:
         Args:
             diagnose: Also say what's wrong with it, and what to do
         """
-        return self._transport.tool("get_service", {"service_id": service_id, "diagnose": diagnose}, read_only=True)
+        _args = {"service_id": service_id, "diagnose": diagnose}
+        return self._transport.tool("get_service", _args, read_only=True)
 
     def list_deployments(
         self,
@@ -59,7 +63,8 @@ class Tools:
         limit: int | Unset = UNSET,
     ) -> Any:
         """A service's recent deployments, newest first: status (queued, building, built, live, failed, superseded), commit or image, and error."""
-        return self._transport.tool("list_deployments", {"service_id": service_id, "limit": limit}, read_only=True)
+        _args = {"service_id": service_id, "limit": limit}
+        return self._transport.tool("list_deployments", _args, read_only=True)
 
     def get_code(
         self,
@@ -74,7 +79,8 @@ class Tools:
             deployment_id: A version other than the one that runs now (list_deployments, or versions here)
             paths: Files to read, as the list gives their paths
         """
-        return self._transport.tool("get_code", {"service_id": service_id, "deployment_id": deployment_id, "paths": paths}, read_only=True)
+        _args = {"service_id": service_id, "deployment_id": deployment_id, "paths": paths}
+        return self._transport.tool("get_code", _args, read_only=True)
 
     def get_deployment(
         self,
@@ -87,7 +93,8 @@ class Tools:
         Args:
             log_lines: Build log lines from the end (default 80)
         """
-        return self._transport.tool("get_deployment", {"deployment_id": deployment_id, "log_lines": log_lines}, read_only=True)
+        _args = {"deployment_id": deployment_id, "log_lines": log_lines}
+        return self._transport.tool("get_deployment", _args, read_only=True)
 
     def wait_for_deployment(
         self,
@@ -97,7 +104,8 @@ class Tools:
         log_lines: int | Unset = UNSET,
     ) -> Any:
         """Waits until a deployment is live or failed (or replaced by a newer one), or, for a candidate, until it's ready to test and promote; up to timeout_s seconds (default 50). Returns it with the end of its build log; on failed, failure says what kind of failure and shows the container's last output. A first deploy that failed only because the app listens on another port gets that port and deploys again by itself: that deployment is followed and returned, with fixed_by_itself saying so. If done is false it's still building: call again. Use this instead of polling get_deployment."""
-        return self._transport.tool("wait_for_deployment", {"deployment_id": deployment_id, "timeout_s": timeout_s, "log_lines": log_lines}, read_only=True)
+        _args = {"deployment_id": deployment_id, "timeout_s": timeout_s, "log_lines": log_lines}
+        return self._transport.tool("wait_for_deployment", _args, read_only=True)
 
     def get_logs(
         self,
@@ -112,7 +120,8 @@ class Tools:
         Args:
             container: 1 its own (default), 2 and up one added under load
         """
-        return self._transport.tool("get_logs", {"service_id": service_id, "lines": lines, "server_id": server_id, "container": container}, read_only=True, text=True)
+        _args = {"service_id": service_id, "lines": lines, "server_id": server_id, "container": container}
+        return self._transport.tool("get_logs", _args, read_only=True, text=True)
 
     def search_logs(
         self,
@@ -141,7 +150,8 @@ class Tools:
             container: With server_id: 1 its own container, 2 and up one added under load
             errors: Each error once, with its stack trace and how often, instead of lines
         """
-        return self._transport.tool("search_logs", {"service_id": service_id, "q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "limit": limit, "server_id": server_id, "container": container, "errors": errors}, read_only=True)
+        _args = {"service_id": service_id, "q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "limit": limit, "server_id": server_id, "container": container, "errors": errors}
+        return self._transport.tool("search_logs", _args, read_only=True)
 
     def log_span(
         self,
@@ -149,7 +159,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """The oldest and newest lines kept for a service, and how many there are. Worth a look before searching a time that may not be kept any more."""
-        return self._transport.tool("log_span", {"service_id": service_id}, read_only=True)
+        _args = {"service_id": service_id}
+        return self._transport.tool("log_span", _args, read_only=True)
 
     def get_requests(
         self,
@@ -176,7 +187,8 @@ class Tools:
             from_: internet, inside (the project's own services), or one of them by name
             limit: How many requests, default 50; with slowest, how many routes, default 20
         """
-        return self._transport.tool("get_requests", {"service_id": service_id, "slowest": slowest, "since": since, "until": until, "before": before, "status": status, "path": path, "from": from_, "limit": limit}, read_only=True)
+        _args = {"service_id": service_id, "slowest": slowest, "since": since, "until": until, "before": before, "status": status, "path": path, "from": from_, "limit": limit}
+        return self._transport.tool("get_requests", _args, read_only=True)
 
     def get_project_metrics(
         self,
@@ -188,7 +200,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("get_project_metrics", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("get_project_metrics", _args, read_only=True)
 
     def get_metrics(
         self,
@@ -204,13 +217,15 @@ class Tools:
         Args:
             container: With server_id: 1 its own container, 2 and up one added under load
         """
-        return self._transport.tool("get_metrics", {"service_id": service_id, "range": range, "series": series, "server_id": server_id, "container": container}, read_only=True)
+        _args = {"service_id": service_id, "range": range, "series": series, "server_id": server_id, "container": container}
+        return self._transport.tool("get_metrics", _args, read_only=True)
 
     def list_servers(
         self,
     ) -> Any:
         """Where the organization's services run or can run: Alf's servers by region, each with whether it takes new services right now and which of the organization's services run there. Services are kept to regions, never to a server: a service's `regions` say where it runs. The machines themselves are run by Alf."""
-        return self._transport.tool("list_servers", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("list_servers", _args, read_only=True)
 
     def create_project(
         self,
@@ -218,7 +233,8 @@ class Tools:
         name: str,
     ) -> Any:
         """A new, empty project. Its services get addresses like {service}-{organization}.APP_DOMAIN."""
-        return self._transport.tool("create_project", {"name": name})
+        _args = {"name": name}
+        return self._transport.tool("create_project", _args)
 
     def create_service(
         self,
@@ -288,7 +304,8 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        return self._transport.tool("create_service", {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa})
+        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        return self._transport.tool("create_service", _args)
 
     def add_database(
         self,
@@ -313,7 +330,8 @@ class Tools:
             sleep_after_s: Seconds without a query before it sleeps (its apps' next one wakes it); left out: it always runs
             disk_gb: Its disk's size in GB; default 1 (2 for MySQL and MongoDB)
         """
-        return self._transport.tool("add_database", {"project_id": project_id, "engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb})
+        _args = {"project_id": project_id, "engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb}
+        return self._transport.tool("add_database", _args)
 
     def connect_database(
         self,
@@ -327,7 +345,8 @@ class Tools:
             database_id: The database's service id
             service_id: The app that should use it
         """
-        return self._transport.tool("connect_database", {"database_id": database_id, "service_id": service_id})
+        _args = {"database_id": database_id, "service_id": service_id}
+        return self._transport.tool("connect_database", _args)
 
     def list_buckets(
         self,
@@ -339,7 +358,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("list_buckets", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("list_buckets", _args, read_only=True)
 
     def create_bucket(
         self,
@@ -353,7 +373,8 @@ class Tools:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
             name: What it's called in the project, and in references: uploads, exports, assets…
         """
-        return self._transport.tool("create_bucket", {"project_id": project_id, "name": name})
+        _args = {"project_id": project_id, "name": name}
+        return self._transport.tool("create_bucket", _args)
 
     def connect_bucket(
         self,
@@ -366,7 +387,8 @@ class Tools:
         Args:
             service_id: The app that should use it
         """
-        return self._transport.tool("connect_bucket", {"bucket_id": bucket_id, "service_id": service_id})
+        _args = {"bucket_id": bucket_id, "service_id": service_id}
+        return self._transport.tool("connect_bucket", _args)
 
     def rotate_bucket_key(
         self,
@@ -374,7 +396,8 @@ class Tools:
         bucket_id: str,
     ) -> Any:
         """Replaces a bucket's key, e.g. when the old one may have leaked. The old one keeps working for a day, so connected apps carry on until they're deployed again (deploy them to give them the new key now). The new secret isn't returned here; apps read it by reference."""
-        return self._transport.tool("rotate_bucket_key", {"bucket_id": bucket_id})
+        _args = {"bucket_id": bucket_id}
+        return self._transport.tool("rotate_bucket_key", _args)
 
     def delete_bucket(
         self,
@@ -382,7 +405,8 @@ class Tools:
         bucket_id: str,
     ) -> Any:
         """Deletes a bucket and EVERY FILE IN IT, for good: its keys stop at once and its objects are deleted in the background. It can't be undone. Only for tokens that may delete (whoami says), and only when the user asked for this bucket to go."""
-        return self._transport.tool("delete_bucket", {"bucket_id": bucket_id})
+        _args = {"bucket_id": bucket_id}
+        return self._transport.tool("delete_bucket", _args)
 
     def update_service(
         self,
@@ -433,7 +457,8 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        return self._transport.tool("update_service", {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa})
+        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        return self._transport.tool("update_service", _args)
 
     def get_rules(
         self,
@@ -441,7 +466,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """A service's traffic rules, checked at the edge before anything of it, from the top: allow lets a request through and no rule below it is checked (limits included), block answers 403, limit counts the visitor against per_minute (past it, 429) and goes on. Each rule acts when its conditions hold (all, or with match any one of them); values within one condition are either-or, and each condition has a not_ twin. With version, to send to set_rules, warnings (the rules let nothing through), and hits: for each rule, how many requests it acted on in the last 24 hours and the addresses and countries it saw most (available false when counts aren't switched on)."""
-        return self._transport.tool("get_rules", {"service_id": service_id}, read_only=True)
+        _args = {"service_id": service_id}
+        return self._transport.tool("get_rules", _args, read_only=True)
 
     def set_rules(
         self,
@@ -455,7 +481,8 @@ class Tools:
         Args:
             version: From get_rules: refused if the rules changed since
         """
-        return self._transport.tool("set_rules", {"service_id": service_id, "rules": rules, "version": version})
+        _args = {"service_id": service_id, "rules": rules, "version": version}
+        return self._transport.tool("set_rules", _args)
 
     def check_request(
         self,
@@ -469,7 +496,8 @@ class Tools:
         Args:
             rules: Rules to try instead of the saved ones
         """
-        return self._transport.tool("check_request", {"service_id": service_id, "request": request, "rules": rules}, read_only=True)
+        _args = {"service_id": service_id, "request": request, "rules": rules}
+        return self._transport.tool("check_request", _args, read_only=True)
 
     def set_variables(
         self,
@@ -488,7 +516,8 @@ class Tools:
             unset: Variables to remove
             set_secrets: Secrets to add or change (values are never shown again)
         """
-        return self._transport.tool("set_variables", {"service_id": service_id, "set": set, "unset": unset, "set_secrets": set_secrets, "unset_secrets": unset_secrets, "deploy": deploy})
+        _args = {"service_id": service_id, "set": set, "unset": unset, "set_secrets": set_secrets, "unset_secrets": unset_secrets, "deploy": deploy}
+        return self._transport.tool("set_variables", _args)
 
     def deploy(
         self,
@@ -503,7 +532,8 @@ class Tools:
             keep_staged: Leave staged variable/secret changes staged instead of deploying them
             candidate: Hold the new version beside the live one until it's promoted (static sites, and public services without a volume). The very first version of a service goes live: there's nothing to hold it beside
         """
-        return self._transport.tool("deploy", {"service_id": service_id, "keep_staged": keep_staged, "candidate": candidate})
+        _args = {"service_id": service_id, "keep_staged": keep_staged, "candidate": candidate}
+        return self._transport.tool("deploy", _args)
 
     def restart_service(
         self,
@@ -515,7 +545,8 @@ class Tools:
         Args:
             service_id: A service's or a computer's id
         """
-        return self._transport.tool("restart_service", {"service_id": service_id})
+        _args = {"service_id": service_id}
+        return self._transport.tool("restart_service", _args)
 
     def upload_code(
         self,
@@ -530,7 +561,8 @@ class Tools:
             keep_staged: Leave staged variable/secret changes staged instead of deploying them
             candidate: Hold the new version beside the live one until it's promoted (static sites, and public services without a volume). The very first version of a service goes live: there's nothing to hold it beside
         """
-        return self._transport.tool("upload_code", {"service_id": service_id, "keep_staged": keep_staged, "candidate": candidate})
+        _args = {"service_id": service_id, "keep_staged": keep_staged, "candidate": candidate}
+        return self._transport.tool("upload_code", _args)
 
     def push_code(
         self,
@@ -546,7 +578,8 @@ class Tools:
             keep_staged: Leave staged variable/secret changes staged instead of deploying them
             candidate: Hold new versions of existing services beside the live ones until promoted
         """
-        return self._transport.tool("push_code", {"project_id": project_id, "keep_staged": keep_staged, "candidate": candidate})
+        _args = {"project_id": project_id, "keep_staged": keep_staged, "candidate": candidate}
+        return self._transport.tool("push_code", _args)
 
     def get_project_file(
         self,
@@ -558,7 +591,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("get_project_file", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("get_project_file", _args, read_only=True)
 
     def promote_candidate(
         self,
@@ -566,7 +600,8 @@ class Tools:
         deployment_id: str,
     ) -> Any:
         """Makes a healthy candidate (a version started with deploy, upload_code or push_code and candidate true) the live version: requests switch to it, open ones on the old version finish, the old one is removed. The staged config it ran with goes live too. Only when its candidate state is ready."""
-        return self._transport.tool("promote_candidate", {"deployment_id": deployment_id})
+        _args = {"deployment_id": deployment_id}
+        return self._transport.tool("promote_candidate", _args)
 
     def discard_candidate(
         self,
@@ -574,7 +609,8 @@ class Tools:
         deployment_id: str,
     ) -> Any:
         """Removes a candidate. The live version was never touched and keeps running."""
-        return self._transport.tool("discard_candidate", {"deployment_id": deployment_id})
+        _args = {"deployment_id": deployment_id}
+        return self._transport.tool("discard_candidate", _args)
 
     def rollback(
         self,
@@ -583,7 +619,8 @@ class Tools:
         deployment_id: str | Unset = UNSET,
     ) -> Any:
         """Deploys an earlier version of a service again: by default the newest deployment before the current one that was live, or the deployment_id given. Same image or commit, today's variables and secrets. Returns the new deployment."""
-        return self._transport.tool("rollback", {"service_id": service_id, "deployment_id": deployment_id})
+        _args = {"service_id": service_id, "deployment_id": deployment_id}
+        return self._transport.tool("rollback", _args)
 
     def open_session(
         self,
@@ -599,7 +636,8 @@ class Tools:
             live: Work in the service's own running container (it's held awake while the session lasts)
             idle_s: Default 900
         """
-        return self._transport.tool("open_session", {"service_id": service_id, "live": live, "idle_s": idle_s, "server_id": server_id})
+        _args = {"service_id": service_id, "live": live, "idle_s": idle_s, "server_id": server_id}
+        return self._transport.tool("open_session", _args)
 
     def exec(
         self,
@@ -620,7 +658,8 @@ class Tools:
             timeout_s: Default 120
             env: Extra variables for this command only
         """
-        return self._transport.tool("exec", {"command": command, "session_id": session_id, "service_id": service_id, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env})
+        _args = {"command": command, "session_id": session_id, "service_id": service_id, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env}
+        return self._transport.tool("exec", _args)
 
     def list_sessions(
         self,
@@ -628,7 +667,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """The containers being worked in right now for a service, with when each was opened and last used."""
-        return self._transport.tool("list_sessions", {"service_id": service_id}, read_only=True)
+        _args = {"service_id": service_id}
+        return self._transport.tool("list_sessions", _args, read_only=True)
 
     def close_session(
         self,
@@ -636,7 +676,8 @@ class Tools:
         session_id: str,
     ) -> Any:
         """Ends a session and removes the container it was working in (a live session leaves the service's own container alone). Close one as soon as it's finished with."""
-        return self._transport.tool("close_session", {"session_id": session_id})
+        _args = {"session_id": session_id}
+        return self._transport.tool("close_session", _args)
 
     def create_environment(
         self,
@@ -652,7 +693,8 @@ class Tools:
             name: staging, demo
             copy_of: Another environment of the project to copy, by its environment_id; left out, production is copied
         """
-        return self._transport.tool("create_environment", {"project_id": project_id, "name": name, "copy_of": copy_of})
+        _args = {"project_id": project_id, "name": name, "copy_of": copy_of}
+        return self._transport.tool("create_environment", _args)
 
     def list_environments(
         self,
@@ -664,7 +706,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("list_environments", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("list_environments", _args, read_only=True)
 
     def compare_environments(
         self,
@@ -678,7 +721,8 @@ class Tools:
             environment_id: The environment the versions come from (list_environments; production's is the project's id)
             into_environment_id: The environment that gets them (production's is the project's id)
         """
-        return self._transport.tool("compare_environments", {"environment_id": environment_id, "into_environment_id": into_environment_id}, read_only=True)
+        _args = {"environment_id": environment_id, "into_environment_id": into_environment_id}
+        return self._transport.tool("compare_environments", _args, read_only=True)
 
     def push_environment(
         self,
@@ -700,7 +744,8 @@ class Tools:
             settings: Settings to bring along, by service and key from compare_environments: {"web": ["var:STRIPE_KEY"]}. Nothing set there is removed
             review: Put it up to be looked over instead of shipping it
         """
-        return self._transport.tool("push_environment", {"environment_id": environment_id, "into_environment_id": into_environment_id, "services": services, "move": move, "settings": settings, "review": review})
+        _args = {"environment_id": environment_id, "into_environment_id": into_environment_id, "services": services, "move": move, "settings": settings, "review": review}
+        return self._transport.tool("push_environment", _args)
 
     def schedule_command(
         self,
@@ -718,7 +763,8 @@ class Tools:
             schedule: e.g. "0 3 * * *" or @daily, in UTC
             timeout_s: Default 900
         """
-        return self._transport.tool("schedule_command", {"service_id": service_id, "name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled})
+        _args = {"service_id": service_id, "name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled}
+        return self._transport.tool("schedule_command", _args)
 
     def list_scheduled(
         self,
@@ -726,7 +772,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """What runs on a schedule for this service, when each next runs, and how the last run went."""
-        return self._transport.tool("list_scheduled", {"service_id": service_id}, read_only=True)
+        _args = {"service_id": service_id}
+        return self._transport.tool("list_scheduled", _args, read_only=True)
 
     def update_scheduled(
         self,
@@ -739,7 +786,8 @@ class Tools:
         enabled: bool | Unset = UNSET,
     ) -> Any:
         """Changes its schedule, its command or its timeout, or switches it off without deleting it (enabled false)."""
-        return self._transport.tool("update_scheduled", {"job_id": job_id, "name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled})
+        _args = {"job_id": job_id, "name": name, "schedule": schedule, "command": command, "timeout_s": timeout_s, "enabled": enabled}
+        return self._transport.tool("update_scheduled", _args)
 
     def run_scheduled(
         self,
@@ -747,7 +795,8 @@ class Tools:
         job_id: str,
     ) -> Any:
         """Runs it without waiting for its time, and answers with how it went. What you do to see whether it works."""
-        return self._transport.tool("run_scheduled", {"job_id": job_id})
+        _args = {"job_id": job_id}
+        return self._transport.tool("run_scheduled", _args)
 
     def delete_scheduled(
         self,
@@ -755,13 +804,15 @@ class Tools:
         job_id: str,
     ) -> Any:
         """Stops it running again and forgets it. Switch it off with update_scheduled instead to keep it."""
-        return self._transport.tool("delete_scheduled", {"job_id": job_id})
+        _args = {"job_id": job_id}
+        return self._transport.tool("delete_scheduled", _args)
 
     def list_templates(
         self,
     ) -> Any:
         """The one-click deploys: ready-made stacks (an app with its database and settings) that deploy_template puts into a project. Each has a slug, what it creates (services, databases, buckets), and the variables it takes (generated ones need no value). The catalog's, and the organization's own (own: true; private ones only it can deploy)."""
-        return self._transport.tool("list_templates", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("list_templates", _args, read_only=True)
 
     def deploy_template(
         self,
@@ -781,7 +832,8 @@ class Tools:
             variables: Values for the template's variables that aren't generated
             keep_computers: Keep the computers it makes until somebody deletes them, instead of for as long as its file says
         """
-        return self._transport.tool("deploy_template", {"project_id": project_id, "template": template, "url": url, "variables": variables, "keep_computers": keep_computers})
+        _args = {"project_id": project_id, "template": template, "url": url, "variables": variables, "keep_computers": keep_computers}
+        return self._transport.tool("deploy_template", _args)
 
     def list_snapshots(
         self,
@@ -789,7 +841,8 @@ class Tools:
         volume_id: str,
     ) -> Any:
         """The snapshots of a volume (its id is in get_service's volumes): when each was taken, its size, whether it's ready, and the volume's schedule. A snapshot is the volume's files as they were at one instant, so a database's is one it recovers from. One with incremental true is kept off the server, and only what changed since the one before was sent (added); any other is an archive on the volume's server. expires_at: when an agent's snapshot that no person kept is deleted (null: it stays)."""
-        return self._transport.tool("list_snapshots", {"volume_id": volume_id}, read_only=True)
+        _args = {"volume_id": volume_id}
+        return self._transport.tool("list_snapshots", _args, read_only=True)
 
     def create_snapshot(
         self,
@@ -804,7 +857,8 @@ class Tools:
             note: Why it was taken, e.g. "before the users migration"
             offsite: Also keep a copy off the server (it survives the server and counts as storage). Default: the volume's setting
         """
-        return self._transport.tool("create_snapshot", {"volume_id": volume_id, "note": note, "offsite": offsite})
+        _args = {"volume_id": volume_id, "note": note, "offsite": offsite}
+        return self._transport.tool("create_snapshot", _args)
 
     def restore_snapshot(
         self,
@@ -812,7 +866,8 @@ class Tools:
         snapshot_id: str,
     ) -> Any:
         """Puts a snapshot back into its volume: everything in the volume now is replaced by the snapshot's files, and the service restarts on them. Anything written since the snapshot is lost, so take a new snapshot first if that might matter. It runs in the background; list_snapshots shows restore.state (running, done, failed)."""
-        return self._transport.tool("restore_snapshot", {"snapshot_id": snapshot_id})
+        _args = {"snapshot_id": snapshot_id}
+        return self._transport.tool("restore_snapshot", _args)
 
     def list_groups(
         self,
@@ -824,7 +879,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("list_groups", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("list_groups", _args, read_only=True)
 
     def create_group(
         self,
@@ -842,7 +898,8 @@ class Tools:
             service_ids: Services and computers to put in it (ids from list_services, list_computers)
             bucket_ids: Buckets to put in it (ids from list_buckets)
         """
-        return self._transport.tool("create_group", {"project_id": project_id, "name": name, "service_ids": service_ids, "bucket_ids": bucket_ids, "color": color})
+        _args = {"project_id": project_id, "name": name, "service_ids": service_ids, "bucket_ids": bucket_ids, "color": color}
+        return self._transport.tool("create_group", _args)
 
     def update_group(
         self,
@@ -854,7 +911,8 @@ class Tools:
         bucket_ids: list[str] | Unset = UNSET,
     ) -> Any:
         """Renames a group, recolours it, or sets what's in it. service_ids (services and computers) and bucket_ids are each the whole list of their kind: ones left out leave the group, and a list not given isn't changed. An empty group is removed."""
-        return self._transport.tool("update_group", {"group_id": group_id, "name": name, "color": color, "service_ids": service_ids, "bucket_ids": bucket_ids})
+        _args = {"group_id": group_id, "name": name, "color": color, "service_ids": service_ids, "bucket_ids": bucket_ids}
+        return self._transport.tool("update_group", _args)
 
     def delete_group(
         self,
@@ -862,7 +920,8 @@ class Tools:
         group_id: str,
     ) -> Any:
         """Removes a group from the canvas. What was in it stays as it is, ungrouped: nothing is deleted or restarted."""
-        return self._transport.tool("delete_group", {"group_id": group_id})
+        _args = {"group_id": group_id}
+        return self._transport.tool("delete_group", _args)
 
     def get_canvas(
         self,
@@ -874,7 +933,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("get_canvas", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("get_canvas", _args, read_only=True)
 
     def arrange_canvas(
         self,
@@ -887,7 +947,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("arrange_canvas", {"project_id": project_id, "groups": groups})
+        _args = {"project_id": project_id, "groups": groups}
+        return self._transport.tool("arrange_canvas", _args)
 
     def move_cards(
         self,
@@ -900,7 +961,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("move_cards", {"project_id": project_id, "positions": positions})
+        _args = {"project_id": project_id, "positions": positions}
+        return self._transport.tool("move_cards", _args)
 
     def create_computer(
         self,
@@ -926,7 +988,8 @@ class Tools:
             idle_minutes: Switch it off after this long with no shell open in it. Left out: never
             regions: The region it runs in, as list_servers names them (its location). Left out: anywhere
         """
-        return self._transport.tool("create_computer", {"organization_id": organization_id, "project_id": project_id, "name": name, "system": system, "size": size, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions})
+        _args = {"organization_id": organization_id, "project_id": project_id, "name": name, "system": system, "size": size, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions}
+        return self._transport.tool("create_computer", _args)
 
     def list_computers(
         self,
@@ -934,7 +997,8 @@ class Tools:
         organization_id: str | Unset = UNSET,
     ) -> Any:
         """The organization's computers (only this project's, for a token limited to one), with their state, their system and when they go."""
-        return self._transport.tool("list_computers", {"organization_id": organization_id}, read_only=True)
+        _args = {"organization_id": organization_id}
+        return self._transport.tool("list_computers", _args, read_only=True)
 
     def extend_computer(
         self,
@@ -943,7 +1007,8 @@ class Tools:
         ttl_hours: int,
     ) -> Any:
         """Pushes its expiry out from now, up to a week. A computer with an expiry is deleted with its disk when it comes, so extend one you still need. Keeping one longer than a week, or for good, is for a person to decide in the dashboard."""
-        return self._transport.tool("extend_computer", {"computer_id": computer_id, "ttl_hours": ttl_hours})
+        _args = {"computer_id": computer_id, "ttl_hours": ttl_hours}
+        return self._transport.tool("extend_computer", _args)
 
     def delete_computer(
         self,
@@ -951,7 +1016,8 @@ class Tools:
         computer_id: str,
     ) -> Any:
         """Deletes a computer and its disk for good; it can't be undone. Its project stays. Delete only computers you made, and only when you're done with them — anything the user still wants should be out of /workspace first."""
-        return self._transport.tool("delete_computer", {"computer_id": computer_id})
+        _args = {"computer_id": computer_id}
+        return self._transport.tool("delete_computer", _args)
 
     def stop_service(
         self,
@@ -959,7 +1025,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """Stops a service and keeps it stopped: a request to it gets a page saying it is switched off, it isn't started by always-on, and the watcher that restarts crashed services leaves it alone. Nothing is deleted — its container, volumes, data and address are kept, and start_service brings it back with the filesystem it was stopped with. While it is off its size isn't billed; its volumes are, by their size. This is not sleeping: a sleeping service wakes by itself on the next request. Stop a service only when the user asked for it to be off."""
-        return self._transport.tool("stop_service", {"service_id": service_id})
+        _args = {"service_id": service_id}
+        return self._transport.tool("stop_service", _args)
 
     def start_service(
         self,
@@ -967,7 +1034,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """Starts a service that was stopped with stop_service, with the container and filesystem it was stopped with. A service that sleeps goes back to waking on its next request; an always-on one is started now."""
-        return self._transport.tool("start_service", {"service_id": service_id})
+        _args = {"service_id": service_id}
+        return self._transport.tool("start_service", _args)
 
     def delete_service(
         self,
@@ -975,7 +1043,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """Deletes a service for good: its containers, its address and custom domains, its public ports and its deployments. Its volumes, WITH THEIR DATA and snapshots, are kept for 48 hours (list_deleted_volumes, restore_volume), then deleted. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, take a snapshot with a copy off the server first and tell the user it goes with the service unless they download it."""
-        return self._transport.tool("delete_service", {"service_id": service_id})
+        _args = {"service_id": service_id}
+        return self._transport.tool("delete_service", _args)
 
     def resize_volume(
         self,
@@ -994,7 +1063,8 @@ class Tools:
             auto_grow: Whether it grows by itself as it fills (off unless turned on; a grow_up_to_gb turns it on)
             grow_up_to_gb: How far it may grow by itself, in GB; null: as far as the plan allows
         """
-        return self._transport.tool("resize_volume", {"volume_id": volume_id, "size_gb": size_gb, "room_for_gb": room_for_gb, "auto_grow": auto_grow, "grow_up_to_gb": grow_up_to_gb})
+        _args = {"volume_id": volume_id, "size_gb": size_gb, "room_for_gb": room_for_gb, "auto_grow": auto_grow, "grow_up_to_gb": grow_up_to_gb}
+        return self._transport.tool("resize_volume", _args)
 
     def delete_volume(
         self,
@@ -1002,7 +1072,8 @@ class Tools:
         volume_id: str,
     ) -> Any:
         """Deletes a volume of a service; the service is redeployed without it. Its data and snapshots are kept for 48 hours (restore_volume puts them back), then deleted for good. Only for tokens that may delete. If the data might matter beyond that, create_snapshot first and have the user download it."""
-        return self._transport.tool("delete_volume", {"volume_id": volume_id})
+        _args = {"volume_id": volume_id}
+        return self._transport.tool("delete_volume", _args)
 
     def list_deleted_volumes(
         self,
@@ -1014,7 +1085,8 @@ class Tools:
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
         """
-        return self._transport.tool("list_deleted_volumes", {"project_id": project_id}, read_only=True)
+        _args = {"project_id": project_id}
+        return self._transport.tool("list_deleted_volumes", _args, read_only=True)
 
     def restore_volume(
         self,
@@ -1023,7 +1095,8 @@ class Tools:
         service_id: str | Unset = UNSET,
     ) -> Any:
         """Puts a deleted volume back with its data and snapshots: into its own service if it's still there, else the service of the same name in its project, else service_id. The service must run on the server the data is on, with one instance; it's redeployed with the volume mounted."""
-        return self._transport.tool("restore_volume", {"volume_id": volume_id, "service_id": service_id})
+        _args = {"volume_id": volume_id, "service_id": service_id}
+        return self._transport.tool("restore_volume", _args)
 
     def delete_snapshot(
         self,
@@ -1031,7 +1104,8 @@ class Tools:
         snapshot_id: str,
     ) -> Any:
         """Deletes a snapshot of a volume: its file on the server and its copy off the server, if it has one. Only for tokens that may delete."""
-        return self._transport.tool("delete_snapshot", {"snapshot_id": snapshot_id})
+        _args = {"snapshot_id": snapshot_id}
+        return self._transport.tool("delete_snapshot", _args)
 
     def remove_domain(
         self,
@@ -1039,7 +1113,8 @@ class Tools:
         domain_id: str,
     ) -> Any:
         """Takes a custom domain off a service: it stops answering there (its own Alf address stays). Only for tokens that may delete. Domain ids are in get_service."""
-        return self._transport.tool("remove_domain", {"domain_id": domain_id})
+        _args = {"domain_id": domain_id}
+        return self._transport.tool("remove_domain", _args)
 
     def delete_project(
         self,
@@ -1053,7 +1128,8 @@ class Tools:
             project_id: The project's id
             confirm_name: The project's name, exactly: to be sure the right one goes
         """
-        return self._transport.tool("delete_project", {"project_id": project_id, "confirm_name": confirm_name})
+        _args = {"project_id": project_id, "confirm_name": confirm_name}
+        return self._transport.tool("delete_project", _args)
 
     def delete_environment(
         self,
@@ -1066,7 +1142,8 @@ class Tools:
         Args:
             confirm_name: The environment's name, exactly, like staging: to be sure the right one goes
         """
-        return self._transport.tool("delete_environment", {"environment_id": environment_id, "confirm_name": confirm_name})
+        _args = {"environment_id": environment_id, "confirm_name": confirm_name}
+        return self._transport.tool("delete_environment", _args)
 
     def add_domain(
         self,
@@ -1076,7 +1153,8 @@ class Tools:
         prevalidate: bool | Unset = UNSET,
     ) -> Any:
         """Points a domain or subdomain the user owns at a public service. Returns the DNS records the user has to create at their DNS provider (records: a CNAME, and TXT records when asked for); the certificate follows automatically. Check progress with check_domain. prevalidate: TXT records prove the domain and its certificate first, so a domain that serves elsewhere today moves with no gap (add the TXT records, wait for active, then switch the CNAME). A wildcard (*.customer.com) is proved by a TXT record; then hand out its subdomains with add_subdomain (for an app that gives each of its customers one)."""
-        return self._transport.tool("add_domain", {"service_id": service_id, "hostname": hostname, "prevalidate": prevalidate})
+        _args = {"service_id": service_id, "hostname": hostname, "prevalidate": prevalidate}
+        return self._transport.tool("add_domain", _args)
 
     def add_subdomain(
         self,
@@ -1090,7 +1168,8 @@ class Tools:
             domain_id: The wildcard's id
             name: The subdomain, like acme (for acme.customer.com)
         """
-        return self._transport.tool("add_subdomain", {"domain_id": domain_id, "name": name})
+        _args = {"domain_id": domain_id, "name": name}
+        return self._transport.tool("add_subdomain", _args)
 
     def list_subdomains(
         self,
@@ -1102,7 +1181,8 @@ class Tools:
         Args:
             domain_id: The wildcard's id
         """
-        return self._transport.tool("list_subdomains", {"domain_id": domain_id}, read_only=True)
+        _args = {"domain_id": domain_id}
+        return self._transport.tool("list_subdomains", _args, read_only=True)
 
     def app_access_header(
         self,
@@ -1114,7 +1194,8 @@ class Tools:
         Args:
             url: The app's address, like https://web-shop-pr-12-acme.smartalfred.com
         """
-        return self._transport.tool("app_access_header", {"url": url}, read_only=True)
+        _args = {"url": url}
+        return self._transport.tool("app_access_header", _args, read_only=True)
 
     def check_domain(
         self,
@@ -1122,7 +1203,8 @@ class Tools:
         domain_id: str,
     ) -> Any:
         """A custom domain's status (pending: waiting for DNS; issuing: certificate on its way; active: live; failed) and what its DNS says now."""
-        return self._transport.tool("check_domain", {"domain_id": domain_id}, read_only=True)
+        _args = {"domain_id": domain_id}
+        return self._transport.tool("check_domain", _args, read_only=True)
 
     def list_ports(
         self,
@@ -1130,7 +1212,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """A service's public TCP and UDP ports (for databases and other non-HTTP services): the host name and port to connect to, who may connect, the servers behind it, and turned_away: addresses that tried lately without being on the allowlist (if the user can't connect, theirs is probably there). HTTP services don't need this: they have a url."""
-        return self._transport.tool("list_ports", {"service_id": service_id}, read_only=True)
+        _args = {"service_id": service_id}
+        return self._transport.tool("list_ports", _args, read_only=True)
 
     def open_port(
         self,
@@ -1151,7 +1234,8 @@ class Tools:
             domain: TCP only: e.g. grpc.example.com, reached on port 443 too; its CNAME must point at the service's .tcp name
             tls: TCP only: encrypt connections with the platform's certificate. Default: on for Postgres, Redis and MongoDB
         """
-        return self._transport.tool("open_port", {"service_id": service_id, "allow": allow, "target_port": target_port, "protocol": protocol, "domain": domain, "tls": tls})
+        _args = {"service_id": service_id, "allow": allow, "target_port": target_port, "protocol": protocol, "domain": domain, "tls": tls}
+        return self._transport.tool("open_port", _args)
 
     def check_port(
         self,
@@ -1159,7 +1243,8 @@ class Tools:
         port_id: str,
     ) -> Any:
         """Connects to a public TCP port from outside and says whether it's reachable, refused by the server, or blocked by a firewall in front of it (UDP can't be tested this way)."""
-        return self._transport.tool("check_port", {"port_id": port_id}, read_only=True)
+        _args = {"port_id": port_id}
+        return self._transport.tool("check_port", _args, read_only=True)
 
     def close_port(
         self,
@@ -1167,13 +1252,15 @@ class Tools:
         port_id: str,
     ) -> Any:
         """Closes a public port: connections through it end, and the service is reachable only inside its project again (unless it has other ports)."""
-        return self._transport.tool("close_port", {"port_id": port_id})
+        _args = {"port_id": port_id}
+        return self._transport.tool("close_port", _args)
 
     def list_alerts(
         self,
     ) -> Any:
         """The organization's alert rules, and which of them are firing right now (with since when and the value). A rule watches one measure of a service, or of every service: error_rate (percent of requests answered with a 5xx), p95_ms (response time), memory_percent, or failing (it isn't running: crashed, unhealthy, or its volume is full). A rule that fires tells the organization's notification channels that listen for alerts (list_notification_channels)."""
-        return self._transport.tool("list_alerts", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("list_alerts", _args, read_only=True)
 
     def create_alert(
         self,
@@ -1190,7 +1277,8 @@ class Tools:
             threshold: Fires above this: percent for error_rate and memory_percent, milliseconds for p95_ms. Not needed for failing
             window_minutes: How long it has to stay past the threshold. Default 5
         """
-        return self._transport.tool("create_alert", {"service_id": service_id, "measure": measure, "threshold": threshold, "window_minutes": window_minutes})
+        _args = {"service_id": service_id, "measure": measure, "threshold": threshold, "window_minutes": window_minutes}
+        return self._transport.tool("create_alert", _args)
 
     def watch_service(
         self,
@@ -1202,7 +1290,8 @@ class Tools:
         Args:
             service_id: The service to watch; left out: every service of the organization
         """
-        return self._transport.tool("watch_service", {"service_id": service_id})
+        _args = {"service_id": service_id}
+        return self._transport.tool("watch_service", _args)
 
     def update_alert(
         self,
@@ -1213,7 +1302,8 @@ class Tools:
         enabled: bool | Unset = UNSET,
     ) -> Any:
         """Changes an alert's threshold or window, or switches it off and on (enabled). Switching it off also clears what it is firing."""
-        return self._transport.tool("update_alert", {"alert_id": alert_id, "threshold": threshold, "window_minutes": window_minutes, "enabled": enabled})
+        _args = {"alert_id": alert_id, "threshold": threshold, "window_minutes": window_minutes, "enabled": enabled}
+        return self._transport.tool("update_alert", _args)
 
     def delete_alert(
         self,
@@ -1221,13 +1311,15 @@ class Tools:
         alert_id: str,
     ) -> Any:
         """Removes an alert rule: nothing is said for it any more. Switch it off with update_alert instead to keep it."""
-        return self._transport.tool("delete_alert", {"alert_id": alert_id})
+        _args = {"alert_id": alert_id}
+        return self._transport.tool("delete_alert", _args)
 
     def list_notification_channels(
         self,
     ) -> Any:
         """Where the organization is told things (Slack, Discord, a webhook, email), which events each channel listens for, and whether its last delivery worked. events lists everything a channel can listen for. Alerts reach only channels that listen for alert_firing (and alert_resolved for the all-clear). Targets are shown in part only."""
-        return self._transport.tool("list_notification_channels", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("list_notification_channels", _args, read_only=True)
 
     def add_notification_channel(
         self,
@@ -1242,7 +1334,8 @@ class Tools:
         Args:
             target: The webhook URL, or the email address
         """
-        return self._transport.tool("add_notification_channel", {"kind": kind, "target": target, "events": events, "name": name})
+        _args = {"kind": kind, "target": target, "events": events, "name": name}
+        return self._transport.tool("add_notification_channel", _args)
 
     def test_notification_channel(
         self,
@@ -1250,7 +1343,8 @@ class Tools:
         channel_id: str,
     ) -> Any:
         """Sends a test message to a notification channel and says whether it arrived (ok), or why not (error)."""
-        return self._transport.tool("test_notification_channel", {"channel_id": channel_id})
+        _args = {"channel_id": channel_id}
+        return self._transport.tool("test_notification_channel", _args)
 
     def remove_notification_channel(
         self,
@@ -1258,13 +1352,15 @@ class Tools:
         channel_id: str,
     ) -> Any:
         """Stops telling a channel anything and forgets it (its address and signing secret too). Only when the user asked for it: nobody hears of alerts or failed deploys through it afterwards."""
-        return self._transport.tool("remove_notification_channel", {"channel_id": channel_id})
+        _args = {"channel_id": channel_id}
+        return self._transport.tool("remove_notification_channel", _args)
 
     def get_error_page(
         self,
     ) -> Any:
         """The HTML visitors get instead of Alf's page when one of the organization's apps can't answer (html is null when it has none), the fields that are filled in wherever they appear in it as {{name}}, and how large it may be."""
-        return self._transport.tool("get_error_page", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("get_error_page", _args, read_only=True)
 
     def set_error_page(
         self,
@@ -1276,13 +1372,15 @@ class Tools:
         Args:
             html: The whole HTML document, up to 256 KB
         """
-        return self._transport.tool("set_error_page", {"html": html})
+        _args = {"html": html}
+        return self._transport.tool("set_error_page", _args)
 
     def remove_error_page(
         self,
     ) -> Any:
         """Takes the organization's own error page away: visitors get Alf's pages again. The HTML isn't kept: get_error_page first if it might be wanted back."""
-        return self._transport.tool("remove_error_page", {})
+        _args = {}
+        return self._transport.tool("remove_error_page", _args)
 
     def get_activity(
         self,
@@ -1296,13 +1394,15 @@ class Tools:
             limit: How many, newest first. Default 50
             actor: Only agents' changes, or only people's
         """
-        return self._transport.tool("get_activity", {"limit": limit, "actor": actor}, read_only=True)
+        _args = {"limit": limit, "actor": actor}
+        return self._transport.tool("get_activity", _args, read_only=True)
 
     def get_billing(
         self,
     ) -> Any:
         """Where the organization stands with billing: its standing (trial, paying, needs_card, unpaid, capped, suspended, exempt, or preview while nothing is charged yet), this month so far and where it is heading, each service's share, the free credit left, and the spending limit if one is set. All amounts are in US cents. Creating and deploying are refused in the standings needs_card, unpaid, capped and suspended: a person has to sort those out in the dashboard (Billing). free_start says until when a new account's first team goes without a payment method (its free credit, for up to 30 days, within smaller limits)."""
-        return self._transport.tool("get_billing", {}, read_only=True)
+        _args = {}
+        return self._transport.tool("get_billing", _args, read_only=True)
 
     def get_usage(
         self,
@@ -1314,7 +1414,8 @@ class Tools:
         Args:
             month: Like 2026-10. Default: this month
         """
-        return self._transport.tool("get_usage", {"month": month}, read_only=True)
+        _args = {"month": month}
+        return self._transport.tool("get_usage", _args, read_only=True)
 
     def update_project(
         self,
@@ -1329,7 +1430,8 @@ class Tools:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
             slug: Lowercase letters, digits and hyphens. Its services keep their addresses
         """
-        return self._transport.tool("update_project", {"project_id": project_id, "name": name, "slug": slug})
+        _args = {"project_id": project_id, "name": name, "slug": slug}
+        return self._transport.tool("update_project", _args)
 
     def discard_staged_variables(
         self,
@@ -1337,7 +1439,8 @@ class Tools:
         service_id: str,
     ) -> Any:
         """Throws away the variable and secret changes that are staged for a service (set_variables with deploy false, or changes made in the dashboard) without deploying them. What runs is untouched."""
-        return self._transport.tool("discard_staged_variables", {"service_id": service_id})
+        _args = {"service_id": service_id}
+        return self._transport.tool("discard_staged_variables", _args)
 
     def add_volume(
         self,
@@ -1356,7 +1459,8 @@ class Tools:
             size_gb: Its size in GB, billed whether it's full or not ($0.10 a GB a month). Default 1
             grow_up_to_gb: Grow by itself as it fills, live, up to this many GB. Left out: it stays the size it was given
         """
-        return self._transport.tool("add_volume", {"service_id": service_id, "name": name, "mount_path": mount_path, "size_gb": size_gb, "grow_up_to_gb": grow_up_to_gb})
+        _args = {"service_id": service_id, "name": name, "mount_path": mount_path, "size_gb": size_gb, "grow_up_to_gb": grow_up_to_gb}
+        return self._transport.tool("add_volume", _args)
 
     def set_snapshot_schedule(
         self,
@@ -1372,7 +1476,8 @@ class Tools:
             every_h: 1, 6, 12, 24 or 168; null: no schedule
             keep: How many scheduled snapshots are kept; the oldest go
         """
-        return self._transport.tool("set_snapshot_schedule", {"volume_id": volume_id, "every_h": every_h, "keep": keep, "offsite": offsite})
+        _args = {"volume_id": volume_id, "every_h": every_h, "keep": keep, "offsite": offsite}
+        return self._transport.tool("set_snapshot_schedule", _args)
 
     def copy_snapshot_offsite(
         self,
@@ -1380,7 +1485,8 @@ class Tools:
         snapshot_id: str,
     ) -> Any:
         """Gives a finished snapshot a copy off the server it was taken on, so it survives that server (it counts as storage). It goes up in the background: list_snapshots shows offsite.state (uploading, stored, failed). One with incremental true is off the server already."""
-        return self._transport.tool("copy_snapshot_offsite", {"snapshot_id": snapshot_id})
+        _args = {"snapshot_id": snapshot_id}
+        return self._transport.tool("copy_snapshot_offsite", _args)
 
     def update_port(
         self,
@@ -1399,7 +1505,8 @@ class Tools:
             domain: A domain of the user's own reached on port 443 (e.g. grpc.example.com), or null to remove it
             tls: TCP only: encrypt connections with the platform's certificate
         """
-        return self._transport.tool("update_port", {"port_id": port_id, "allow": allow, "target_port": target_port, "domain": domain, "tls": tls})
+        _args = {"port_id": port_id, "allow": allow, "target_port": target_port, "domain": domain, "tls": tls}
+        return self._transport.tool("update_port", _args)
 
     def get_session_commands(
         self,
@@ -1407,4 +1514,5 @@ class Tools:
         session_id: str,
     ) -> Any:
         """The commands run in a session (its newest 500), oldest first: the command, its exit code, how long it took, how much it printed, and whether it timed out. The output itself isn't kept."""
-        return self._transport.tool("get_session_commands", {"session_id": session_id}, read_only=True)
+        _args = {"session_id": session_id}
+        return self._transport.tool("get_session_commands", _args, read_only=True)

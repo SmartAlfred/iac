@@ -54,7 +54,7 @@ def test_endpoint() -> None:
     assert dict(sent[1].url.params) == {"from": "2026-01-01T00:00:00Z", "errors": "true"}
 
 
-@pytest.mark.parametrize("bad", ["", ".", "..", None])
+@pytest.mark.parametrize("bad", ["", ".", "..", "echo hello", None])
 def test_an_id_that_would_make_another_path_is_refused(bad: Any) -> None:
     alf, sent = client()
     with pytest.raises(AlfError):
@@ -91,6 +91,15 @@ def test_errors() -> None:
     with pytest.raises(AlfError, match="Service not found") as e:
         alf.tools.deploy(service_id="x")
     assert e.value.code == "tool_error"
+
+
+def test_a_refused_field_is_named_in_the_message() -> None:
+    details = {"formErrors": ["Say what to change"], "fieldErrors": {"image": ["Required"], "name": ["Too long", "No spaces"]}}
+    alf, _ = client(httpx.Response(422, json={"error": {"code": "validation_error", "message": "Invalid request body", "details": details}}))
+    with pytest.raises(AlfError) as e:
+        alf.get_project("p")
+    assert str(e.value) == "Invalid request body\n  Say what to change\n  image: Required\n  name: Too long; No spaces"
+    assert f"{type(e.value).__module__}.{type(e.value).__name__}" == "alf_iac.AlfError"
 
 
 def test_reads_are_tried_again_changes_only_when_turned_away() -> None:

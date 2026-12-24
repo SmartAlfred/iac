@@ -262,13 +262,15 @@ function python() {
 
   for (const { op, bodyArgs, query, returns } of plan) {
     const url = op.pathParams.length ? `f"${op.path.replace(/\{(\w+)\}/g, "{_seg($1, '$1')}")}"` : `"${op.path}"`;
-    const extra = [query.length && `query=${pyDict(query)}`, op.body && `body=${pyDict(bodyArgs)}`].filter(Boolean).map((x) => `, ${x}`).join("");
-    apiMethods.push(pyMethod({ name: snake(op.id), positional: op.pathParams, keyword: [...bodyArgs, ...query], returns, doc: op.doc, call: `return self._transport.request("${op.method}", ${url}${extra})` }));
+    // The values on lines of their own: a traceback then shows a short call.
+    const set = [query.length && `_query = ${pyDict(query)}`, op.body && `_body = ${pyDict(bodyArgs)}`].filter(Boolean).map((x) => `${x}\n        `).join("");
+    const extra = `${query.length ? ", query=_query" : ""}${op.body ? ", body=_body" : ""}`;
+    apiMethods.push(pyMethod({ name: snake(op.id), positional: op.pathParams, keyword: [...bodyArgs, ...query], returns, doc: op.doc, call: `${set}return self._transport.request("${op.method}", ${url}${extra})` }));
   }
   const toolMethods = toolPlan.map(({ tool, args }) => {
     const text = TEXT_TOOLS.has(tool.name);
     const flags = [tool.annotations?.readOnlyHint && ", read_only=True", text && ", text=True"].filter(Boolean).join("");
-    return pyMethod({ name: tool.name, keyword: args, returns: text ? "str" : "Any", doc: tool.description, call: `return self._transport.tool("${tool.name}", ${pyDict(args)}${flags})` });
+    return pyMethod({ name: tool.name, keyword: args, returns: text ? "str" : "Any", doc: tool.description, call: `_args = ${pyDict(args)}\n        return self._transport.tool("${tool.name}", _args${flags})` });
   });
   const head = (doc, seg) => `# ${HEAD}\n"""${doc}"""\n\nfrom __future__ import annotations\n\nfrom typing import Any, Literal\n\nfrom . import types as t\nfrom ._transport import UNSET, Transport, Unset${seg ? ", _seg" : ""}\n\n\n`;
   return {

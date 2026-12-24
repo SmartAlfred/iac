@@ -41,7 +41,7 @@ test("an endpoint gets its path, query, body and token", async () => {
 
 test("an id that would make another path is refused", () => {
   const { alf, sent } = client(json({}));
-  for (const id of ["", ".", "..", undefined]) assert.throws(() => alf.deleteProject(id), AlfError);
+  for (const id of ["", ".", "..", "echo hello", undefined]) assert.throws(() => alf.deleteProject(id), AlfError);
   assert.equal(sent.length, 0);
 });
 
@@ -67,6 +67,11 @@ test("errors say what the API said", async () => {
   await assert.rejects(client(refused).alf.getProject("p"), (e) => e instanceof AlfError && e.status === 422 && e.code === "validation_error" && e.details.name === "Required");
   await assert.rejects(client(new Response("<html>", { status: 500 })).alf.getProject("p"), { code: "http_500", status: 500 });
   await assert.rejects(client(answer("Service not found", true)).alf.tools.deploy({ service_id: "x" }), { code: "tool_error", message: "Service not found" });
+});
+
+test("a refused field is named in the message", async () => {
+  const refused = json({ error: { code: "validation_error", message: "Invalid request body", details: { formErrors: ["Say what to change"], fieldErrors: { image: ["Required"], name: ["Too long", "No spaces"] } } } }, 422);
+  await assert.rejects(client(refused).alf.getProject("p"), { message: "Invalid request body\n  Say what to change\n  image: Required\n  name: Too long; No spaces" });
 });
 
 test("reads are tried again; changes only when they were turned away", async () => {
