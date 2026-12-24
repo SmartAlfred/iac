@@ -7,13 +7,13 @@ Run your [Alf](https://runalf.com) projects from code: services, databases, buck
 **TypeScript** (Node 20.3 or newer)
 
 ```bash
-npm install https://github.com/SmartAlfred/iac/releases/download/v0.1.0/smartalfred-iac-0.1.0.tgz
+npm install https://github.com/SmartAlfred/iac/releases/download/v0.2.0/alf_iac-0.2.0.tgz
 ```
 
 **Python** (3.10 or newer)
 
 ```bash
-pip install https://github.com/SmartAlfred/iac/releases/download/v0.1.0/smartalfred_iac-0.1.0-py3-none-any.whl
+pip install https://github.com/SmartAlfred/iac/releases/download/v0.2.0/alf_iac-0.2.0-py3-none-any.whl
 ```
 
 With uv: `uv add` and the same address.
@@ -29,7 +29,7 @@ A token reads, or reads and deploys. Running commands and deleting are each allo
 ## Use
 
 ```ts
-import { Alf } from "@smartalfred/iac";
+import { Alf } from "alf_iac";
 
 const alf = new Alf();
 const { organization } = await alf.getToken();
@@ -41,7 +41,7 @@ console.log(live.url);
 ```
 
 ```python
-from smartalfred_iac import Alf
+from alf_iac import Alf
 
 alf = Alf()
 organization = alf.get_token()["organization"]

@@ -272,9 +272,9 @@ function python() {
   });
   const head = (doc, seg) => `# ${HEAD}\n"""${doc}"""\n\nfrom __future__ import annotations\n\nfrom typing import Any, Literal\n\nfrom . import types as t\nfrom ._transport import UNSET, Transport, Unset${seg ? ", _seg" : ""}\n\n\n`;
   return {
-    "python/src/smartalfred_iac/types.py": types.file("What the API takes and answers, as TypedDicts: plain dicts at runtime."),
-    "python/src/smartalfred_iac/_api.py": `${head("The REST API.", true)}class Api:\n    """The REST API: a method for each endpoint a token works on."""\n\n    _transport: Transport\n\n${apiMethods.join("\n")}`,
-    "python/src/smartalfred_iac/_tools.py": `${head("The MCP server's tools.", false)}class Tools:\n    """Every tool of Alf's MCP server, under the same name and with the same arguments."""\n\n    def __init__(self, transport: Transport) -> None:\n        self._transport = transport\n\n${toolMethods.join("\n")}`,
+    "python/src/alf_iac/types.py": types.file("What the API takes and answers, as TypedDicts: plain dicts at runtime."),
+    "python/src/alf_iac/_api.py": `${head("The REST API.", true)}class Api:\n    """The REST API: a method for each endpoint a token works on."""\n\n    _transport: Transport\n\n${apiMethods.join("\n")}`,
+    "python/src/alf_iac/_tools.py": `${head("The MCP server's tools.", false)}class Tools:\n    """Every tool of Alf's MCP server, under the same name and with the same arguments."""\n\n    def __init__(self, transport: Transport) -> None:\n        self._transport = transport\n\n${toolMethods.join("\n")}`,
   };
 }
 /** Arguments for a named body: nested objects are the ones its TypedDict refers to, not new ones. */

@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from smartalfred_iac import Alf, AlfError, DeploymentFailedError
+from alf_iac import Alf, AlfError, DeploymentFailedError
 
 SPEC = Path(__file__).parents[2] / "spec"
 

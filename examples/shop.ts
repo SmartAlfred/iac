@@ -1,6 +1,6 @@
 // A project with a web service and a Postgres. Safe to run again: it uses what's already there.
 // Run it with ALF_TOKEN set to a token that may deploy.
-import { Alf } from "@smartalfred/iac";
+import { Alf } from "alf_iac";
 
 const alf = new Alf();
 const { organization } = await alf.getToken();

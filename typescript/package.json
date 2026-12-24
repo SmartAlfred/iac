@@ -1,6 +1,6 @@
 {
-  "name": "@smartalfred/iac",
-  "version": "0.1.0",
+  "name": "alf_iac",
+  "version": "0.2.0",
   "description": "Infrastructure as code for Alf: projects, services, databases, domains and deployments from TypeScript",
   "license": "MIT",
   "homepage": "https://github.com/SmartAlfred/iac#readme",

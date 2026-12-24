@@ -3,7 +3,7 @@
 Run it with ALF_TOKEN set to a token that may deploy.
 """
 
-from smartalfred_iac import Alf
+from alf_iac import Alf
 
 with Alf() as alf:
     organization = alf.get_token()["organization"]
