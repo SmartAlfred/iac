@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Alf API",
-  "version": "1.0.0+aa64bf8d0561c6",
+  "version": "1.0.0+d66b20af195286",
   "description": "The REST API behind the Alf dashboard: everything the dashboard does, it does through these endpoints.\n\n## Getting a token\n\nMake one in the dashboard under **Settings → Tokens** and send it with every request:\n\n```bash\ncurl -s https://api.runalf.com/api/v1/token -H \"authorization: Bearer $ALF_TOKEN\"\n```\n\nIt works on the endpoints that say so here, for as long as you gave it. The rest (accounts, members, billing, other tokens) take a person: `POST /api/v1/auth/login` gives an access token valid for 15 minutes, and `POST /api/v1/auth/refresh` trades the refresh token for a new pair. In this page, set either under **Authentication** to try endpoints out.\n\n## Good to know\n\n- **Ids** look like `svc_…`, `prj_…`, `env_…` (an environment), `srv_…`: the prefix says what it is.\n- **Errors** are JSON: `{ \"error\": { \"code\", \"message\", \"details\" } }`, with the usual status codes (401 no or expired token, 403 not allowed, 404 not there or not yours, 409 conflict, 422 the request is wrong, and says how).\n- **Lists** come as `{ \"data\": [...] }`.\n- **Secrets** are write-only: their values never come back.\n\n## Coding agents\n\nAgents (Claude Code, Codex, …) have the MCP endpoint at `https://api.runalf.com/mcp` instead, with a token or by signing in. See [the agent docs](https://runalf.com/docs/agents).\n\nThis reference is generated from the API's own router and validation schemas, so it describes what's deployed. The same document as JSON: [/openapi.json](https://api.runalf.com/openapi.json). For a program that uses a token, [/openapi-token.json](https://api.runalf.com/openapi-token.json) has only the endpoints one works on: generate a client from that."
  },
  "servers": [
@@ -433,7 +433,7 @@
      "Projects"
     ],
     "summary": "Delete a project",
-    "description": "With all its services, and every environment of it. Admins. An environment alone is deleted under its project's `environments`, and refused here.\n\nWorks with a token that may delete.",
+    "description": "With all its services and their data, and every environment of it. It can't be undone. Admins. An environment alone is deleted under its project's `environments`, and refused here.\n\nWorks with a token that may delete.",
     "operationId": "deleteProject",
     "parameters": [
      {
@@ -1008,7 +1008,7 @@
      "Services"
     ],
     "summary": "Delete a service",
-    "description": "Its containers are removed from its servers, and its volumes' data with them.\n\nWorks with a token that may delete.",
+    "description": "Its containers are removed from its servers, and its volumes' data and snapshots with them. It can't be undone.\n\nWorks with a token that may delete.",
     "operationId": "deleteService",
     "parameters": [
      {
@@ -8565,7 +8565,7 @@
      "Projects"
     ],
     "summary": "Delete an environment",
-    "description": "With all its services, and nothing else: the project and its other environments stay. Admins.\n\nWorks with a token that may delete.",
+    "description": "With all its services and their data, and nothing else: the project and its other environments stay. It can't be undone. Admins.\n\nWorks with a token that may delete.",
     "operationId": "deleteEnvironment",
     "parameters": [
      {
@@ -14602,6 +14602,25 @@
       },
       "maxItems": 20
      },
+     "private_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "project",
+         "none"
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "maxItems": 200
+       }
+      ]
+     },
      "project_id": {
       "type": [
        "string",
@@ -14665,6 +14684,25 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 4096
+     },
+     "private_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "project",
+         "none"
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "maxItems": 200
+       }
+      ]
      }
     },
     "required": [
@@ -14857,6 +14895,25 @@
        "maxLength": 120
       },
       "maxItems": 20
+     },
+     "private_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "project",
+         "none"
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "maxItems": 200
+       }
+      ]
      }
     }
    },
@@ -15396,6 +15453,25 @@
        ]
       },
       "maxItems": 50
+     },
+     "private_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "project",
+         "none"
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "maxItems": 200
+       }
+      ]
      },
      "rate_limits": {
       "description": "Gone: a limit is a rule now (action \"limit\" in rules). Refused if sent."
@@ -19815,6 +19891,23 @@
      "updated_at"
     ]
    },
+   "PrivateAccess": {
+    "anyOf": [
+     {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     {
+      "type": "string",
+      "enum": [
+       "none",
+       "project"
+      ]
+     }
+    ]
+   },
    "Project": {
     "type": "object",
     "properties": {
@@ -22270,6 +22363,16 @@
       },
       "description": "Its traffic rules, checked at the edge in order: allow, block or limit (lib/edge.ts)."
      },
+     "private_access": {
+      "$ref": "#/components/schemas/PrivateAccess"
+     },
+     "private_access_not_kept_on": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Servers it's on that can't keep to that right now, by name: there the whole project can still connect."
+     },
      "rollout": {
       "type": "string"
      },
@@ -23003,6 +23106,8 @@
      "ready_timeout_s",
      "access",
      "rules",
+     "private_access",
+     "private_access_not_kept_on",
      "rollout",
      "volumes",
      "instances",
@@ -25099,6 +25204,25 @@
        ]
       },
       "maxItems": 50
+     },
+     "private_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "project",
+         "none"
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "maxLength": 100
+        },
+        "maxItems": 200
+       }
+      ]
      },
      "rate_limits": {
       "description": "Gone: a limit is a rule now (action \"limit\" in rules). Refused if sent."

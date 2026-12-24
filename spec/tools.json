@@ -790,6 +790,26 @@
      "description": "Default true: a new version starts beside the running one and takes over when ready. False stops the old one first (for apps that can't run twice at once)",
      "type": "boolean"
     },
+    "private_access": {
+     "description": "Who may connect to it from inside its project, on any port: \"project\" (everything in it, the default), \"none\" (nobody; its public address still works), or the names of the services that may, like [\"api\", \"group:workers\"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts",
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "project",
+        "none"
+       ]
+      },
+      {
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     ]
+    },
     "restart_policy": {
      "description": "When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted)",
      "type": "string",
@@ -939,6 +959,26 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 4096
+    },
+    "private_access": {
+     "description": "Who may connect to it from inside its project, on any port: \"project\" (everything in it, the default), \"none\" (nobody; its public address still works), or the names of the services that may, like [\"api\", \"group:workers\"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts",
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "project",
+        "none"
+       ]
+      },
+      {
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     ]
     }
    },
    "required": [
@@ -1307,6 +1347,26 @@
      "type": [
       "string",
       "null"
+     ]
+    },
+    "private_access": {
+     "description": "Who may connect to it from inside its project, on any port: \"project\" (everything in it, the default), \"none\" (nobody; its public address still works), or the names of the services that may, like [\"api\", \"group:workers\"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts",
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "project",
+        "none"
+       ]
+      },
+      {
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
      ]
     },
     "restart_policy": {
@@ -3172,6 +3232,26 @@
       "type": "string",
       "maxLength": 120
      }
+    },
+    "private_access": {
+     "description": "Who may connect to it from inside its project, on any port: \"project\" (everything in it, the default), \"none\" (nobody; its public address still works), or the names of the services that may, like [\"api\", \"group:workers\"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts",
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "project",
+        "none"
+       ]
+      },
+      {
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 100
+       }
+      }
+     ]
     }
    },
    "additionalProperties": false
@@ -3314,7 +3394,7 @@
  {
   "name": "delete_service",
   "title": "Delete a service",
-  "description": "Deletes a service for good: its containers, its address and custom domains, its public ports and its deployments. Its volumes, WITH THEIR DATA and snapshots, are kept for 48 hours (list_deleted_volumes, restore_volume), then deleted. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, take a snapshot with a copy off the server first and tell the user it goes with the service unless they download it.",
+  "description": "Deletes a service for good: its containers, its address and custom domains, its public ports, its deployments and its volumes, WITH THEIR DATA and snapshots. It all goes at once and can't be undone. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, tell the user first: its snapshots go with it, so they have to download one to keep it.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -3418,7 +3498,7 @@
  {
   "name": "list_deleted_volumes",
   "title": "List deleted volumes",
-  "description": "Volumes deleted in the last 48 hours (on their own, or with their service or project) whose data is still kept: each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume.",
+  "description": "Volumes deleted on their own in the last 48 hours, whose data is still kept (one deleted with its service or project is gone): each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -3521,7 +3601,7 @@
  {
   "name": "delete_project",
   "title": "Delete a project",
-  "description": "Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots are kept for 48 hours (restore_volume, into a service made again), then deleted. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment.",
+  "description": "Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots go too, at once; it can't be undone. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -3552,7 +3632,7 @@
  {
   "name": "delete_environment",
   "title": "Delete an environment",
-  "description": "Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots are kept for 48 hours (restore_volume), then deleted. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project.",
+  "description": "Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots go too, at once; it can't be undone. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project.",
   "inputSchema": {
    "type": "object",
    "properties": {

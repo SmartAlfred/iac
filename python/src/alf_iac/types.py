@@ -13,6 +13,8 @@ DeploymentStatus: TypeAlias = Literal["failed", "live", "building", "queued", "b
 
 DeploymentTrigger: TypeAlias = Literal["push", "change", "manual", "create", "redeploy"]
 
+PrivateAccess: TypeAlias = "list[str] | Literal[\"none\", \"project\"]"
+
 TokenScope: TypeAlias = Literal["deploy", "read"]
 
 TrafficRulesHits: TypeAlias = "TrafficRulesHitsValue | TrafficRulesHitsValue2"
@@ -401,6 +403,7 @@ class CreateComputerRequest(TypedDict):
     ttl_hours: NotRequired[int | None]
     idle_minutes: NotRequired[int | None]
     regions: NotRequired[list[str] | None]
+    private_access: NotRequired[Literal["project", "none"] | list[str]]
     project_id: NotRequired[str | None]
 
 
@@ -412,6 +415,7 @@ class CreateDatabaseRequest(TypedDict):
     size: NotRequired[Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"]]
     sleep_after_s: NotRequired[int]
     disk_gb: NotRequired[int]
+    private_access: NotRequired[Literal["project", "none"] | list[str]]
 
 
 class CreateEnvironmentRequest(TypedDict):
@@ -450,6 +454,7 @@ class CreateProjectComputerRequest(TypedDict):
     ttl_hours: NotRequired[int | None]
     idle_minutes: NotRequired[int | None]
     regions: NotRequired[list[str] | None]
+    private_access: NotRequired[Literal["project", "none"] | list[str]]
 
 
 class CreateProjectRequest(TypedDict):
@@ -530,6 +535,7 @@ class CreateServiceRequest(TypedDict):
     site_spa: NotRequired[bool]
     access: NotRequired[Literal["public", "team"] | None]
     rules: NotRequired[list[CreateServiceRequestRulesItem]]
+    private_access: NotRequired[Literal["project", "none"] | list[str]]
     rate_limits: NotRequired[Any]
     """Gone: a limit is a rule now (action "limit" in rules). Refused if sent."""
     secrets: NotRequired[dict[str, str]]
@@ -2320,6 +2326,9 @@ class Service(TypedDict):
     """Who may open it: public, team, or null (what its project says: the project's `access`)."""
     rules: list[TrafficRule]
     """Its traffic rules, checked at the edge in order: allow, block or limit (lib/edge.ts)."""
+    private_access: PrivateAccess
+    private_access_not_kept_on: list[str]
+    """Servers it's on that can't keep to that right now, by name: there the whole project can still connect."""
     rollout: str
     volumes: list[ServiceVolumesItem]
     instances: list[ServiceInstancesItem]
@@ -2790,6 +2799,7 @@ class UpdateServiceRequest(TypedDict):
     site_spa: NotRequired[bool]
     access: NotRequired[Literal["public", "team"] | None]
     rules: NotRequired[list[UpdateServiceRequestRulesItem]]
+    private_access: NotRequired[Literal["project", "none"] | list[str]]
     rate_limits: NotRequired[Any]
     """Gone: a limit is a rule now (action "limit" in rules). Refused if sent."""
 

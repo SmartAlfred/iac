@@ -50,7 +50,7 @@ export class Api {
   /**
    * Delete a project
    *
-   * With all its services, and every environment of it. Admins. An environment alone is deleted under its project's `environments`, and refused here.
+   * With all its services and their data, and every environment of it. It can't be undone. Admins. An environment alone is deleted under its project's `environments`, and refused here.
    *
    * Works with a token that may delete.
    */
@@ -127,7 +127,7 @@ export class Api {
   /**
    * Delete a service
    *
-   * Its containers are removed from its servers, and its volumes' data with them.
+   * Its containers are removed from its servers, and its volumes' data and snapshots with them. It can't be undone.
    *
    * Works with a token that may delete.
    */
@@ -1002,7 +1002,7 @@ export class Api {
   /**
    * Delete an environment
    *
-   * With all its services, and nothing else: the project and its other environments stay. Admins.
+   * With all its services and their data, and nothing else: the project and its other environments stay. It can't be undone. Admins.
    *
    * Works with a token that may delete.
    */

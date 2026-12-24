@@ -347,7 +347,7 @@ export class Tools {
     return this.transport.tool("start_service", { ...input }, {}, options);
   }
 
-  /** Deletes a service for good: its containers, its address and custom domains, its public ports and its deployments. Its volumes, WITH THEIR DATA and snapshots, are kept for 48 hours (list_deleted_volumes, restore_volume), then deleted. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, take a snapshot with a copy off the server first and tell the user it goes with the service unless they download it. */
+  /** Deletes a service for good: its containers, its address and custom domains, its public ports, its deployments and its volumes, WITH THEIR DATA and snapshots. It all goes at once and can't be undone. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, tell the user first: its snapshots go with it, so they have to download one to keep it. */
   deleteService<R = any>(input: I.DeleteServiceInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("delete_service", { ...input }, {}, options);
   }
@@ -362,7 +362,7 @@ export class Tools {
     return this.transport.tool("delete_volume", { ...input }, {}, options);
   }
 
-  /** Volumes deleted in the last 48 hours (on their own, or with their service or project) whose data is still kept: each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume. */
+  /** Volumes deleted on their own in the last 48 hours, whose data is still kept (one deleted with its service or project is gone): each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume. */
   listDeletedVolumes<R = any>(input?: I.ListDeletedVolumesInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("list_deleted_volumes", { ...input }, { readOnly: true }, options);
   }
@@ -382,12 +382,12 @@ export class Tools {
     return this.transport.tool("remove_domain", { ...input }, {}, options);
   }
 
-  /** Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots are kept for 48 hours (restore_volume, into a service made again), then deleted. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment. */
+  /** Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots go too, at once; it can't be undone. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment. */
   deleteProject<R = any>(input: I.DeleteProjectInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("delete_project", { ...input }, {}, options);
   }
 
-  /** Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots are kept for 48 hours (restore_volume), then deleted. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project. */
+  /** Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots go too, at once; it can't be undone. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project. */
   deleteEnvironment<R = any>(input: I.DeleteEnvironmentInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("delete_environment", { ...input }, {}, options);
   }

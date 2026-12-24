@@ -7,13 +7,13 @@ Run your [Alf](https://runalf.com) projects from code: services, databases, buck
 **TypeScript** (Node 20.3 or newer)
 
 ```bash
-npm install https://github.com/SmartAlfred/iac/releases/download/v0.2.1/alf_iac-0.2.1.tgz
+npm install https://github.com/SmartAlfred/iac/releases/download/v0.3.0/alf_iac-0.3.0.tgz
 ```
 
 **Python** (3.10 or newer)
 
 ```bash
-pip install https://github.com/SmartAlfred/iac/releases/download/v0.2.1/alf_iac-0.2.1-py3-none-any.whl
+pip install https://github.com/SmartAlfred/iac/releases/download/v0.3.0/alf_iac-0.3.0-py3-none-any.whl
 ```
 
 With uv: `uv add` and the same address.
@@ -68,6 +68,26 @@ Both use the same token. Prefer the REST methods for their types. Use `tools` fo
 - **Connecting a database.** `tools.connect_database` takes `database_id` and `service_id`; the REST one has the database in its path, and calls both `service_id`.
 
 In TypeScript, tools are in camelCase (`push_code` is `alf.tools.pushCode`) and their fields stay as they are (`project_id`). In Python, a name that's a keyword gets an underscore (`from_`); `None` is sent as null, which clears a setting, and what you leave out isn't sent.
+
+## Who can connect to what
+
+Everything in a project can connect to everything else in it. `private_access` closes off a service, a database or a computer, when you make it or later:
+
+```ts
+await alf.createDatabase(project.id, { engine: "postgres", private_access: ["api", "group:workers"] });
+await alf.updateService(worker.id, { private_access: "none" });
+```
+
+```python
+alf.create_database(project["id"], engine="postgres", private_access=["api", "group:workers"])
+alf.update_service(worker["id"], private_access="none")
+```
+
+- `"project"` is everything in the project (the default), `"none"` is nothing, and a list names services (by the name others reach them by) and groups (`group:` and the group's name). They have to be there already: make the services you name first.
+- It's about connecting *to* it: a worker set to `"none"` still reaches your database. Its public address and open ports work as before.
+- Changing it restarts nothing. For a database or a computer, `updateService` / `update_service` takes its id too.
+
+[More about networking](https://runalf.com/docs/networking#who-can-connect-to-what)
 
 ## Errors
 

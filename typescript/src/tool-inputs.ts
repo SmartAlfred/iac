@@ -162,6 +162,8 @@ export interface CreateServiceInput {
   health_path?: string | null;
   /** Default true: a new version starts beside the running one and takes over when ready. False stops the old one first (for apps that can't run twice at once) */
   zero_downtime?: boolean;
+  /** Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts */
+  private_access?: "project" | "none" | string[];
   /** When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted) */
   restart_policy?: "always" | "on-failure" | "never";
   /** With on-failure: at most this many restarts in a row; null: no most */
@@ -194,6 +196,8 @@ export interface AddDatabaseInput {
   sleep_after_s?: number;
   /** Its disk's size in GB; default 1 (2 for MySQL and MongoDB) */
   disk_gb?: number;
+  /** Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts */
+  private_access?: "project" | "none" | string[];
 }
 
 export interface ConnectDatabaseInput {
@@ -257,6 +261,8 @@ export interface UpdateServiceInput {
   zero_downtime?: boolean;
   /** Built from code: the Dockerfile stage to build (FROM … AS name); null: its last */
   build_target?: string | null;
+  /** Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts */
+  private_access?: "project" | "none" | string[];
   /** When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted) */
   restart_policy?: "always" | "on-failure" | "never";
   /** With on-failure: at most this many restarts in a row; null: no most */
@@ -638,6 +644,8 @@ export interface CreateComputerInput {
   idle_minutes?: number;
   /** The region it runs in, as list_servers names them (its location). Left out: anywhere */
   regions?: string[];
+  /** Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts */
+  private_access?: "project" | "none" | string[];
 }
 
 export interface ListComputersInput {

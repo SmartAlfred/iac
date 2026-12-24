@@ -263,6 +263,7 @@ class Tools:
         target_rps: float | Unset = UNSET,
         health_path: str | None | Unset = UNSET,
         zero_downtime: bool | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         restart_policy: Literal["always", "on-failure", "never"] | Unset = UNSET,
         restart_max_retries: int | None | Unset = UNSET,
         stop_grace_s: int | None | Unset = UNSET,
@@ -296,6 +297,7 @@ class Tools:
             target_rps: Requests per second per container before another starts
             health_path: A path that answers 2xx/3xx once the app is ready, like /health. A new version takes over only when it does; without one, its port opening is enough
             zero_downtime: Default true: a new version starts beside the running one and takes over when ready. False stops the old one first (for apps that can't run twice at once)
+            private_access: Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts
             restart_policy: When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted)
             restart_max_retries: With on-failure: at most this many restarts in a row; null: no most
             stop_grace_s: Seconds its app gets to shut down (SIGTERM, then SIGKILL) when stopped or replaced; null: 20
@@ -304,7 +306,7 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
         return self._transport.tool("create_service", _args)
 
     def add_database(
@@ -318,6 +320,7 @@ class Tools:
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
         sleep_after_s: int | Unset = UNSET,
         disk_gb: int | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
     ) -> Any:
         """Adds Postgres, MySQL, Redis or MongoDB to a project, set up the way it should be: the official image, a generated password, a disk of its own, private, with a snapshot every day. It always runs unless given sleep_after_s: then it sleeps once no connection has sent anything for that long, and the next query wakes it in milliseconds. Its connection URL is its DATABASE_URL secret (REDIS_URL for Redis, MONGODB_URI for MongoDB); give it to an app with connect_database rather than copying it. Prefer this to create_service for a database.
 
@@ -329,8 +332,9 @@ class Tools:
             size: Its size; default xs for Postgres and Redis, m for MySQL and MongoDB. Billed while awake: all month unless it sleeps
             sleep_after_s: Seconds without a query before it sleeps (its apps' next one wakes it); left out: it always runs
             disk_gb: Its disk's size in GB; default 1 (2 for MySQL and MongoDB)
+            private_access: Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts
         """
-        _args = {"project_id": project_id, "engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb}
+        _args = {"project_id": project_id, "engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb, "private_access": private_access}
         return self._transport.tool("add_database", _args)
 
     def connect_database(
@@ -432,6 +436,7 @@ class Tools:
         health_path: str | None | Unset = UNSET,
         zero_downtime: bool | Unset = UNSET,
         build_target: str | None | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         restart_policy: Literal["always", "on-failure", "never"] | Unset = UNSET,
         restart_max_retries: int | None | Unset = UNSET,
         stop_grace_s: int | None | Unset = UNSET,
@@ -449,6 +454,7 @@ class Tools:
             size: Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had
             min_replicas: The fewest containers each instance keeps running, however quiet it gets (at most max_replicas, and 120): it never sleeps with one, and each is billed while it runs. For traffic that comes in bursts. null: no minimum
             build_target: Built from code: the Dockerfile stage to build (FROM … AS name); null: its last
+            private_access: Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts
             restart_policy: When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted)
             restart_max_retries: With on-failure: at most this many restarts in a row; null: no most
             stop_grace_s: Seconds its app gets to shut down (SIGTERM, then SIGKILL) when stopped or replaced; null: 20
@@ -457,7 +463,7 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
         return self._transport.tool("update_service", _args)
 
     def get_rules(
@@ -976,6 +982,7 @@ class Tools:
         ttl_hours: int | Unset = UNSET,
         idle_minutes: int | Unset = UNSET,
         regions: list[str] | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
     ) -> Any:
         """A Linux machine of your own, in a project: a shell and a disk at /workspace, isolated from everything else here and with no address, and the project's other services reachable by name. system: claude (Debian 12 · Node 22), debian (Debian 13), ubuntu (Ubuntu 26.04 LTS), fedora (Fedora 44); claude, the default, has apt, git, build tools, python and Node 22, the rest are the stock system and nothing else. Use it to run code you shouldn't run on the user's machine — something you just wrote, something you downloaded, a build you don't want to trust. Run commands in it with `exec` using the `computer_id` this returns as `service_id` and `live: true`, so each command sees what the last one left behind. Everything in it lasts, what you install with apt too; /workspace is HOME and where work belongs. Commands run as its user, dev, who has sudo without a password. It runs until it is stopped — nothing switches it off for being quiet, so something left working in it carries on — and it is deleted with its disk when it expires: say what it is for and how long you need it, and stop it (stop_service) or delete it when you are done rather than leaving it to run.
 
@@ -987,8 +994,9 @@ class Tools:
             ttl_hours: Default 24, at most a week. Only a person can keep one longer, or for good
             idle_minutes: Switch it off after this long with no shell open in it. Left out: never
             regions: The region it runs in, as list_servers names them (its location). Left out: anywhere
+            private_access: Who may connect to it from inside its project, on any port: "project" (everything in it, the default), "none" (nobody; its public address still works), or the names of the services that may, like ["api", "group:workers"] (a group's name after group:). It has to name itself for its own containers to reach each other. Nothing restarts
         """
-        _args = {"organization_id": organization_id, "project_id": project_id, "name": name, "system": system, "size": size, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions}
+        _args = {"organization_id": organization_id, "project_id": project_id, "name": name, "system": system, "size": size, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions, "private_access": private_access}
         return self._transport.tool("create_computer", _args)
 
     def list_computers(
@@ -1042,7 +1050,7 @@ class Tools:
         *,
         service_id: str,
     ) -> Any:
-        """Deletes a service for good: its containers, its address and custom domains, its public ports and its deployments. Its volumes, WITH THEIR DATA and snapshots, are kept for 48 hours (list_deleted_volumes, restore_volume), then deleted. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, take a snapshot with a copy off the server first and tell the user it goes with the service unless they download it."""
+        """Deletes a service for good: its containers, its address and custom domains, its public ports, its deployments and its volumes, WITH THEIR DATA and snapshots. It all goes at once and can't be undone. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, tell the user first: its snapshots go with it, so they have to download one to keep it."""
         _args = {"service_id": service_id}
         return self._transport.tool("delete_service", _args)
 
@@ -1080,7 +1088,7 @@ class Tools:
         *,
         project_id: str | Unset = UNSET,
     ) -> Any:
-        """Volumes deleted in the last 48 hours (on their own, or with their service or project) whose data is still kept: each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume.
+        """Volumes deleted on their own in the last 48 hours, whose data is still kept (one deleted with its service or project is gone): each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume.
 
         Args:
             project_id: A project's id: its production. Or an environment_id, to work in that environment of a project instead
@@ -1122,7 +1130,7 @@ class Tools:
         project_id: str,
         confirm_name: str,
     ) -> Any:
-        """Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots are kept for 48 hours (restore_volume, into a service made again), then deleted. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment.
+        """Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots go too, at once; it can't be undone. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment.
 
         Args:
             project_id: The project's id
@@ -1137,7 +1145,7 @@ class Tools:
         environment_id: str,
         confirm_name: str,
     ) -> Any:
-        """Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots are kept for 48 hours (restore_volume), then deleted. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project.
+        """Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots go too, at once; it can't be undone. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project.
 
         Args:
             confirm_name: The environment's name, exactly, like staging: to be sure the right one goes

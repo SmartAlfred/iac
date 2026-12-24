@@ -74,7 +74,7 @@ class Api:
     ) -> None:
         """Delete a project
 
-        With all its services, and every environment of it. Admins. An environment alone is deleted under its project's `environments`, and refused here.
+        With all its services and their data, and every environment of it. It can't be undone. Admins. An environment alone is deleted under its project's `environments`, and refused here.
 
         Works with a token that may delete.
         """
@@ -156,6 +156,7 @@ class Api:
         site_spa: bool | Unset = UNSET,
         access: Literal["public", "team"] | None | Unset = UNSET,
         rules: list[t.CreateServiceRequestRulesItem] | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         rate_limits: Any | Unset = UNSET,
         secrets: dict[str, str] | Unset = UNSET,
         volumes: list[t.CreateServiceRequestVolumesItem] | Unset = UNSET,
@@ -169,7 +170,7 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "env": env, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "rate_limits": rate_limits, "secrets": secrets, "volumes": volumes}
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "env": env, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits, "secrets": secrets, "volumes": volumes}
         return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/services", body=_body)
 
     def get_service(
@@ -223,6 +224,7 @@ class Api:
         site_spa: bool | Unset = UNSET,
         access: Literal["public", "team"] | None | Unset = UNSET,
         rules: list[t.UpdateServiceRequestRulesItem] | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         rate_limits: Any | Unset = UNSET,
     ) -> t.Service:
         """Change a service
@@ -234,7 +236,7 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "rate_limits": rate_limits}
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits}
         return self._transport.request("PATCH", f"/api/v1/services/{_seg(service_id, 'service_id')}", body=_body)
 
     def delete_service(
@@ -243,7 +245,7 @@ class Api:
     ) -> None:
         """Delete a service
 
-        Its containers are removed from its servers, and its volumes' data with them.
+        Its containers are removed from its servers, and its volumes' data and snapshots with them. It can't be undone.
 
         Works with a token that may delete.
         """
@@ -1484,7 +1486,7 @@ class Api:
     ) -> None:
         """Delete an environment
 
-        With all its services, and nothing else: the project and its other environments stay. Admins.
+        With all its services and their data, and nothing else: the project and its other environments stay. It can't be undone. Admins.
 
         Works with a token that may delete.
         """
@@ -1836,6 +1838,7 @@ class Api:
         ttl_hours: int | None | Unset = UNSET,
         idle_minutes: int | None | Unset = UNSET,
         regions: list[str] | None | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         project_id: str | None | Unset = UNSET,
     ) -> t.Computer:
         """Make a computer
@@ -1844,7 +1847,7 @@ class Api:
 
         Works with a token that may deploy.
         """
-        _body = {"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions, "project_id": project_id}
+        _body = {"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions, "private_access": private_access, "project_id": project_id}
         return self._transport.request("POST", f"/api/v1/organizations/{_seg(organization_id, 'organization_id')}/computers", body=_body)
 
     def create_project_computer(
@@ -1861,6 +1864,7 @@ class Api:
         ttl_hours: int | None | Unset = UNSET,
         idle_minutes: int | None | Unset = UNSET,
         regions: list[str] | None | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
     ) -> t.Computer:
         """Make a computer in a project
 
@@ -1868,7 +1872,7 @@ class Api:
 
         Works with a token that may deploy.
         """
-        _body = {"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions}
+        _body = {"name": name, "system": system, "image": image, "size": size, "memory_mb": memory_mb, "cpus": cpus, "disk_gb": disk_gb, "ttl_hours": ttl_hours, "idle_minutes": idle_minutes, "regions": regions, "private_access": private_access}
         return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/computers", body=_body)
 
     def get_computer(
@@ -2064,6 +2068,7 @@ class Api:
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
         sleep_after_s: int | Unset = UNSET,
         disk_gb: int | Unset = UNSET,
+        private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
     ) -> t.Service:
         """Add a database to a project
 
@@ -2071,7 +2076,7 @@ class Api:
 
         Works with a token that may deploy.
         """
-        _body = {"engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb}
+        _body = {"engine": engine, "name": name, "slug": slug, "regions": regions, "size": size, "sleep_after_s": sleep_after_s, "disk_gb": disk_gb, "private_access": private_access}
         return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/databases", body=_body)
 
     def connect_database(

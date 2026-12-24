@@ -351,6 +351,7 @@ export interface CreateComputerRequest {
   ttl_hours?: number | null;
   idle_minutes?: number | null;
   regions?: string[] | null;
+  private_access?: "project" | "none" | string[];
   project_id?: string | null;
 }
 
@@ -362,6 +363,7 @@ export interface CreateDatabaseRequest {
   size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
   sleep_after_s?: number;
   disk_gb?: number;
+  private_access?: "project" | "none" | string[];
 }
 
 export interface CreateEnvironmentRequest {
@@ -398,6 +400,7 @@ export interface CreateProjectComputerRequest {
   ttl_hours?: number | null;
   idle_minutes?: number | null;
   regions?: string[] | null;
+  private_access?: "project" | "none" | string[];
 }
 
 export interface CreateProjectRequest {
@@ -469,6 +472,7 @@ export interface CreateServiceRequest {
     not_user_agents?: string[];
     note?: string;
   }>;
+  private_access?: "project" | "none" | string[];
   /** Gone: a limit is a rule now (action "limit" in rules). Refused if sent. */
   rate_limits?: unknown;
   secrets?: Record<string, string>;
@@ -1427,6 +1431,8 @@ export interface OwnTemplate {
   updated_at: string;
 }
 
+export type PrivateAccess = string[] | "none" | "project";
+
 export interface Project {
   name: string;
   id: string;
@@ -1963,6 +1969,9 @@ export interface Service {
   access: "public" | "team" | null;
   /** Its traffic rules, checked at the edge in order: allow, block or limit (lib/edge.ts). */
   rules: TrafficRule[];
+  private_access: PrivateAccess;
+  /** Servers it's on that can't keep to that right now, by name: there the whole project can still connect. */
+  private_access_not_kept_on: string[];
   rollout: string;
   volumes: Array<{
     id: string;
@@ -2518,6 +2527,7 @@ export interface UpdateServiceRequest {
     not_user_agents?: string[];
     note?: string;
   }>;
+  private_access?: "project" | "none" | string[];
   /** Gone: a limit is a rule now (action "limit" in rules). Refused if sent. */
   rate_limits?: unknown;
 }
