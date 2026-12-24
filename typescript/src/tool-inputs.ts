@@ -706,6 +706,8 @@ export interface CreateCopyInput {
   service_id: string;
   /** The copy's key, like a user's id: letters, digits, dots, dashes and underscores */
   key: string;
+  /** true: it starts now, never sleeps (billed around the clock) and comes back when it ends. false: it sleeps. null: as its service says. Also changes a copy that's there */
+  always_on?: boolean | null;
 }
 
 export interface StartCopyInput {

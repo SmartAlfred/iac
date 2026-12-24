@@ -327,6 +327,8 @@ export interface Copy {
   url: string | null;
   /** awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds. */
   state: "starting" | "asleep" | "rest" | "awake";
+  /** Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's. */
+  always_on: boolean;
   server_id: string | null;
   deployment_id: string | null;
   created_at: string;
@@ -1812,6 +1814,10 @@ export interface PushedEnvironment {
   }>;
   /** The above in a few words, for people and agents. */
   summary: string;
+}
+
+export interface PutCopyRequest {
+  always_on?: boolean | null;
 }
 
 export interface Region {

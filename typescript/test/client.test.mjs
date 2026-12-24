@@ -44,14 +44,16 @@ test("a copy is reached by its service and key", async () => {
   await alf.putCopy("svc_1", "anna");
   await alf.listCopies("svc_1", { prefix: "team.", limit: 2 });
   await alf.linkCopy("svc_1", "anna", { path: "/", embed: true });
+  await alf.putCopy("svc_1", "anna", { always_on: true });
   assert.deepEqual(sent.map((r) => [r.method, r.url.replace("https://api.test/api/v1/services/svc_1/copies", ""), r.body]), [
-    ["PUT", "/anna", undefined],
+    ["PUT", "/anna", {}],
     ["GET", "?prefix=team.&limit=2", undefined],
     ["POST", "/anna/link", { path: "/", embed: true }],
+    ["PUT", "/anna", { always_on: true }],
   ]);
   // Without a key it would be the whole list's address.
   for (const key of ["", "..", undefined]) assert.throws(() => alf.deleteCopy("svc_1", key), AlfError);
-  assert.equal(sent.length, 3);
+  assert.equal(sent.length, 4);
 });
 
 test("an id that would make another path is refused", () => {

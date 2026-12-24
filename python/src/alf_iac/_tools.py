@@ -1091,13 +1091,15 @@ class Tools:
         *,
         service_id: str,
         key: str,
+        always_on: bool | None | Unset = UNSET,
     ) -> Any:
-        """Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy). An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out.
+        """Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy), unless always_on. An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out.
 
         Args:
             key: The copy's key, like a user's id: letters, digits, dots, dashes and underscores
+            always_on: true: it starts now, never sleeps (billed around the clock) and comes back when it ends. false: it sleeps. null: as its service says. Also changes a copy that's there
         """
-        _args = {"service_id": service_id, "key": key}
+        _args = {"service_id": service_id, "key": key, "always_on": always_on}
         return self._transport.tool("create_copy", _args)
 
     def start_copy(
@@ -1120,7 +1122,7 @@ class Tools:
         service_id: str,
         key: str,
     ) -> Any:
-        """Stops one copy's container. Its volume stays, and the next request for it starts it again.
+        """Stops one copy's container. Its volume stays, and the next request for it starts it again. Refused for one that's always on.
 
         Args:
             key: The copy's key, like a user's id: letters, digits, dots, dashes and underscores

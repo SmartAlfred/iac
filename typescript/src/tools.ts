@@ -352,7 +352,7 @@ export class Tools {
     return this.transport.tool("list_copies", { ...input }, { readOnly: true }, options);
   }
 
-  /** Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy). An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out. */
+  /** Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy), unless always_on. An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out. */
   createCopy<R = any>(input: I.CreateCopyInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("create_copy", { ...input }, {}, options);
   }
@@ -362,7 +362,7 @@ export class Tools {
     return this.transport.tool("start_copy", { ...input }, {}, options);
   }
 
-  /** Stops one copy's container. Its volume stays, and the next request for it starts it again. */
+  /** Stops one copy's container. Its volume stays, and the next request for it starts it again. Refused for one that's always on. */
   stopCopy<R = any>(input: I.StopCopyInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("stop_copy", { ...input }, {}, options);
   }

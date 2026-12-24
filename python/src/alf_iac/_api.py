@@ -1502,14 +1502,17 @@ class Api:
         self,
         service_id: str,
         key: str,
+        *,
+        always_on: bool | None | Unset = UNSET,
     ) -> t.Copy:
         """Make a copy, or get the one there is
 
-        Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. 409 when there are as many as `max_copies` allows.
+        Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. With `always_on: true` it starts at once, never sleeps and comes back when it ends; `false` lets it sleep, and `null` goes by its service. 409 when there are as many as `max_copies` allows, or as many always on as `max_awake`.
 
         Works with a token that may deploy.
         """
-        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}")
+        _body = {"always_on": always_on}
+        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}", body=_body)
 
     def delete_copy(
         self,
@@ -1544,7 +1547,7 @@ class Api:
     ) -> t.Copy:
         """Stop a copy
 
-        It keeps its volume, and starts again with its next request.
+        It keeps its volume, and starts again with its next request. 409 for one that's always on.
 
         Works with a token that may deploy.
         """

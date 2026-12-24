@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Alf API",
-  "version": "1.0.0+7c4dfafa0003c7",
+  "version": "1.0.0+a72b3309033677",
   "description": "The REST API behind the Alf dashboard: everything the dashboard does, it does through these endpoints.\n\n## Getting a token\n\nMake one in the dashboard under **Settings → Tokens** and send it with every request:\n\n```bash\ncurl -s https://api.runalf.com/api/v1/token -H \"authorization: Bearer $ALF_TOKEN\"\n```\n\nIt works on the endpoints that say so here, for as long as you gave it. The rest (accounts, members, billing, other tokens) take a person: `POST /api/v1/auth/login` gives an access token valid for 15 minutes, and `POST /api/v1/auth/refresh` trades the refresh token for a new pair. In this page, set either under **Authentication** to try endpoints out.\n\n## Good to know\n\n- **Ids** look like `svc_…`, `prj_…`, `env_…` (an environment), `srv_…`: the prefix says what it is.\n- **Errors** are JSON: `{ \"error\": { \"code\", \"message\", \"details\" } }`, with the usual status codes (401 no or expired token, 403 not allowed, 404 not there or not yours, 409 conflict, 422 the request is wrong, and says how).\n- **Lists** come as `{ \"data\": [...] }`.\n- **Secrets** are write-only: their values never come back.\n\n## Coding agents\n\nAgents (Claude Code, Codex, …) have the MCP endpoint at `https://api.runalf.com/mcp` instead, with a token or by signing in. See [the agent docs](https://runalf.com/docs/agents).\n\nThis reference is generated from the API's own router and validation schemas, so it describes what's deployed. The same document as JSON: [/openapi.json](https://api.runalf.com/openapi.json). For a program that uses a token, [/openapi-token.json](https://api.runalf.com/openapi-token.json) has only the endpoints one works on: generate a client from that."
  },
  "servers": [
@@ -8611,7 +8611,7 @@
      "Services"
     ],
     "summary": "Make a copy, or get the one there is",
-    "description": "Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. 409 when there are as many as `max_copies` allows.\n\nWorks with a token that may deploy.",
+    "description": "Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. With `always_on: true` it starts at once, never sleeps and comes back when it ends; `false` lets it sleep, and `null` goes by its service. 409 when there are as many as `max_copies` allows, or as many always on as `max_awake`.\n\nWorks with a token that may deploy.",
     "operationId": "putCopy",
     "parameters": [
      {
@@ -8632,6 +8632,16 @@
       }
      }
     ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PutCopyRequest"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "description": "OK.",
@@ -8675,6 +8685,16 @@
      },
      "404": {
       "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The request is wrong; `details` says which fields.",
       "content": {
        "application/json": {
         "schema": {
@@ -8870,7 +8890,7 @@
      "Services"
     ],
     "summary": "Stop a copy",
-    "description": "It keeps its volume, and starts again with its next request.\n\nWorks with a token that may deploy.",
+    "description": "It keeps its volume, and starts again with its next request. 409 for one that's always on.\n\nWorks with a token that may deploy.",
     "operationId": "stopCopy",
     "parameters": [
      {
@@ -15208,6 +15228,10 @@
       ],
       "description": "awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds."
      },
+     "always_on": {
+      "type": "boolean",
+      "description": "Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's."
+     },
      "server_id": {
       "type": [
        "string",
@@ -15282,6 +15306,7 @@
      "id",
      "url",
      "state",
+     "always_on",
      "server_id",
      "deployment_id",
      "created_at",
@@ -22442,6 +22467,17 @@
      "left",
      "summary"
     ]
+   },
+   "PutCopyRequest": {
+    "type": "object",
+    "properties": {
+     "always_on": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    }
    },
    "Region": {
     "type": "object",

@@ -19,7 +19,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-      - run: node scripts/generate.mjs --check
       - run: npm ci && npm test
         working-directory: typescript
 
@@ -39,9 +38,24 @@ jobs:
       - run: uv run --locked pytest
       - run: uv run --locked pyright
 
+  go:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: ["1.24", stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: node scripts/generate.mjs --check
+      - run: test -z "$(gofmt -l .)" && go vet ./... && go test -race ./...
+        working-directory: go
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [typescript, python]
+    needs: [typescript, python, go]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,7 +65,7 @@ jobs:
         with:
           node-version: 24
       - uses: astral-sh/setup-uv@v6
-      - name: The tag is the version of both packages
+      - name: The tag is the version of the npm and Python packages
         run: |
           test "v$(node -p "require('./typescript/package.json').version")" = "$GITHUB_REF_NAME"
           grep -qx "version = \"${GITHUB_REF_NAME#v}\"" python/pyproject.toml
@@ -60,5 +74,9 @@ jobs:
       - run: uv build --out-dir ../out
         working-directory: python
       - run: gh release create "$GITHUB_REF_NAME" out/*.tgz out/*.whl out/*.tar.gz --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # What `go get` looks for: a module in a folder has its versions under the folder's name.
+      - run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/go/$GITHUB_REF_NAME" -f "sha=$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}

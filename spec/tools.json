@@ -3521,7 +3521,7 @@
  {
   "name": "create_copy",
   "title": "Make a copy of a service",
-  "description": "Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy). An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out.",
+  "description": "Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy), unless always_on. An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -3535,6 +3535,13 @@
      "minLength": 1,
      "maxLength": 128,
      "description": "The copy's key, like a user's id: letters, digits, dots, dashes and underscores"
+    },
+    "always_on": {
+     "description": "true: it starts now, never sleeps (billed around the clock) and comes back when it ends. false: it sleeps. null: as its service says. Also changes a copy that's there",
+     "type": [
+      "boolean",
+      "null"
+     ]
     }
    },
    "required": [
@@ -3585,7 +3592,7 @@
  {
   "name": "stop_copy",
   "title": "Stop a copy",
-  "description": "Stops one copy's container. Its volume stays, and the next request for it starts it again.",
+  "description": "Stops one copy's container. Its volume stays, and the next request for it starts it again. Refused for one that's always on.",
   "inputSchema": {
    "type": "object",
    "properties": {

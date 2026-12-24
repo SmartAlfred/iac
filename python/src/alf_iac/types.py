@@ -379,6 +379,8 @@ class Copy(TypedDict):
     """Its own address, when its service is public (null otherwise). It opens with a link (POST …/link), unless the service's access is "public"."""
     state: Literal["starting", "asleep", "rest", "awake"]
     """awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds."""
+    always_on: bool
+    """Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's."""
     server_id: str | None
     deployment_id: str | None
     created_at: str
@@ -2002,6 +2004,10 @@ PushedEnvironment = TypedDict(
         "summary": "str",
     },
 )
+
+
+class PutCopyRequest(TypedDict):
+    always_on: NotRequired[bool | None]
 
 
 class Region(TypedDict):

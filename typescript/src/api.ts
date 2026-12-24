@@ -21,7 +21,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  createProject(organization_id: string, body: T.CreateProjectRequest, options?: RequestOptions): Promise<T.Project> {
+  createProject(organization_id: string, body: T.CreateProjectRequest = {}, options?: RequestOptions): Promise<T.Project> {
     return this.transport.request("POST", `/api/v1/organizations/${segment(organization_id, "organization_id")}/projects`, { body, options });
   }
 
@@ -43,7 +43,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updateProject(project_id: string, body: T.UpdateProjectRequest, options?: RequestOptions): Promise<T.Project> {
+  updateProject(project_id: string, body: T.UpdateProjectRequest = {}, options?: RequestOptions): Promise<T.Project> {
     return this.transport.request("PATCH", `/api/v1/projects/${segment(project_id, "project_id")}`, { body, options });
   }
 
@@ -120,7 +120,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updateService(service_id: string, body: T.UpdateServiceRequest, options?: RequestOptions): Promise<T.Service> {
+  updateService(service_id: string, body: T.UpdateServiceRequest = {}, options?: RequestOptions): Promise<T.Service> {
     return this.transport.request("PATCH", `/api/v1/services/${segment(service_id, "service_id")}`, { body, options });
   }
 
@@ -186,7 +186,7 @@ export class Api {
    *
    * Works with a token.
    */
-  checkTrafficRules(service_id: string, body: T.CheckTrafficRulesRequest, options?: RequestOptions): Promise<T.TrafficRulesCheck> {
+  checkTrafficRules(service_id: string, body: T.CheckTrafficRulesRequest = {}, options?: RequestOptions): Promise<T.TrafficRulesCheck> {
     return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/rules/check`, { body, options });
   }
 
@@ -250,7 +250,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updateVolume(volume_id: string, body: T.UpdateVolumeRequest, options?: RequestOptions): Promise<T.Service> {
+  updateVolume(volume_id: string, body: T.UpdateVolumeRequest = {}, options?: RequestOptions): Promise<T.Service> {
     return this.transport.request("PATCH", `/api/v1/volumes/${segment(volume_id, "volume_id")}`, { body, options });
   }
 
@@ -338,7 +338,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  deployService(service_id: string, body: T.DeployServiceRequest, options?: RequestOptions): Promise<T.Deployment> {
+  deployService(service_id: string, body: T.DeployServiceRequest = {}, options?: RequestOptions): Promise<T.Deployment> {
     return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/deploy`, { body, options });
   }
 
@@ -412,7 +412,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  rollbackService(service_id: string, body: T.RollbackServiceRequest, options?: RequestOptions): Promise<T.RollbackServiceResult> {
+  rollbackService(service_id: string, body: T.RollbackServiceRequest = {}, options?: RequestOptions): Promise<T.RollbackServiceResult> {
     return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/rollback`, { body, options });
   }
 
@@ -553,7 +553,7 @@ export class Api {
    *
    * Plans a push and answers with the plan and the address to send the code to (`url`, the push's own key). Nothing is created or deployed until the push is completed. The body is the text of the docker-compose file the code has, or empty for a Dockerfile. With a compose file, every service in it is planned: `build:` ones are built from the pushed code, `image:` ones run that image; services the project already has get the new code (their settings stay), new ones are created. With a Dockerfile, one service is planned. With alf.toml, send both files as JSON (`{ "config": <alf.toml>, "compose": <compose file> }`) or as a form with those fields: the file's services are planned (with their settings, variables and secrets), and the databases, buckets and computers it names that the project hasn't got are made. `asks` lists the secrets it leaves to a person that have no value yet. `conflicts` lists the settings changed in the dashboard since the file last set them, which the file would change back (`file_changed`: the file says something new there too): each stays as the dashboard has it unless the completion names it in `use_file` (or `config_wins` is set). Authorization: a deploy token (`Bearer sat_…`) or a login.
    */
-  startPush(body?: T.StartPushRequest, query?: T.StartPushQuery, options?: RequestOptions): Promise<T.Push> {
+  startPush(body: T.StartPushRequest = {}, query?: T.StartPushQuery, options?: RequestOptions): Promise<T.Push> {
     return this.transport.request("POST", `/api/v1/push`, { body, query: { ...query }, options });
   }
 
@@ -666,7 +666,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updatePort(port_id: string, body: T.UpdatePortRequest, options?: RequestOptions): Promise<T.PublicPorts> {
+  updatePort(port_id: string, body: T.UpdatePortRequest = {}, options?: RequestOptions): Promise<T.PublicPorts> {
     return this.transport.request("PATCH", `/api/v1/ports/${segment(port_id, "port_id")}`, { body, options });
   }
 
@@ -770,7 +770,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  arrangeCanvas(project_id: string, body: T.ArrangeCanvasRequest, options?: RequestOptions): Promise<T.ArrangeCanvasResult> {
+  arrangeCanvas(project_id: string, body: T.ArrangeCanvasRequest = {}, options?: RequestOptions): Promise<T.ArrangeCanvasResult> {
     return this.transport.request("POST", `/api/v1/projects/${segment(project_id, "project_id")}/canvas/arrange`, { body, options });
   }
 
@@ -801,7 +801,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updateGroup(group_id: string, body: T.UpdateGroupRequest, options?: RequestOptions): Promise<T.UpdateGroupResult> {
+  updateGroup(group_id: string, body: T.UpdateGroupRequest = {}, options?: RequestOptions): Promise<T.UpdateGroupResult> {
     return this.transport.request("PATCH", `/api/v1/groups/${segment(group_id, "group_id")}`, { body, options });
   }
 
@@ -834,7 +834,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  deployTemplate(project_id: string, slug: string, body: T.DeployTemplateRequest, options?: RequestOptions): Promise<T.DeployTemplateResult> {
+  deployTemplate(project_id: string, slug: string, body: T.DeployTemplateRequest = {}, options?: RequestOptions): Promise<T.DeployTemplateResult> {
     return this.transport.request("POST", `/api/v1/projects/${segment(project_id, "project_id")}/templates/${segment(slug, "slug")}/deploy`, { body, options });
   }
 
@@ -920,7 +920,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  createSnapshot(volume_id: string, body: T.CreateSnapshotRequest, options?: RequestOptions): Promise<T.Snapshot> {
+  createSnapshot(volume_id: string, body: T.CreateSnapshotRequest = {}, options?: RequestOptions): Promise<T.Snapshot> {
     return this.transport.request("POST", `/api/v1/volumes/${segment(volume_id, "volume_id")}/snapshots`, { body, options });
   }
 
@@ -931,7 +931,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  setSnapshotSchedule(volume_id: string, body: T.SetSnapshotScheduleRequest, options?: RequestOptions): Promise<T.VolumeSnapshots> {
+  setSnapshotSchedule(volume_id: string, body: T.SetSnapshotScheduleRequest = {}, options?: RequestOptions): Promise<T.VolumeSnapshots> {
     return this.transport.request("PUT", `/api/v1/volumes/${segment(volume_id, "volume_id")}/snapshot-schedule`, { body, options });
   }
 
@@ -1002,12 +1002,12 @@ export class Api {
   /**
    * Make a copy, or get the one there is
    *
-   * Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. 409 when there are as many as `max_copies` allows.
+   * Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. With `always_on: true` it starts at once, never sleeps and comes back when it ends; `false` lets it sleep, and `null` goes by its service. 409 when there are as many as `max_copies` allows, or as many always on as `max_awake`.
    *
    * Works with a token that may deploy.
    */
-  putCopy(service_id: string, key: string, options?: RequestOptions): Promise<T.Copy> {
-    return this.transport.request("PUT", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}`, { options });
+  putCopy(service_id: string, key: string, body: T.PutCopyRequest = {}, options?: RequestOptions): Promise<T.Copy> {
+    return this.transport.request("PUT", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}`, { body, options });
   }
 
   /**
@@ -1035,7 +1035,7 @@ export class Api {
   /**
    * Stop a copy
    *
-   * It keeps its volume, and starts again with its next request.
+   * It keeps its volume, and starts again with its next request. 409 for one that's always on.
    *
    * Works with a token that may deploy.
    */
@@ -1061,7 +1061,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  linkCopy(service_id: string, key: string, body: T.LinkCopyRequest, options?: RequestOptions): Promise<T.LinkCopyResult> {
+  linkCopy(service_id: string, key: string, body: T.LinkCopyRequest = {}, options?: RequestOptions): Promise<T.LinkCopyResult> {
     return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}/link`, { body, options });
   }
 
@@ -1224,7 +1224,7 @@ export class Api {
    *
    * Works with a token that may run commands.
    */
-  updateScheduledCommand(job_id: string, body: T.UpdateScheduledCommandRequest, options?: RequestOptions): Promise<T.ScheduledCommand> {
+  updateScheduledCommand(job_id: string, body: T.UpdateScheduledCommandRequest = {}, options?: RequestOptions): Promise<T.ScheduledCommand> {
     return this.transport.request("PATCH", `/api/v1/scheduled/${segment(job_id, "job_id")}`, { body, options });
   }
 
@@ -1277,7 +1277,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  createUsualAlerts(organization_id: string, body: T.CreateUsualAlertsRequest, options?: RequestOptions): Promise<T.CreateUsualAlertsResult> {
+  createUsualAlerts(organization_id: string, body: T.CreateUsualAlertsRequest = {}, options?: RequestOptions): Promise<T.CreateUsualAlertsResult> {
     return this.transport.request("POST", `/api/v1/organizations/${segment(organization_id, "organization_id")}/alerts/watch`, { body, options });
   }
 
@@ -1288,7 +1288,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updateAlert(organization_id: string, alert_id: string, body: T.UpdateAlertRequest, options?: RequestOptions): Promise<T.AlertRule> {
+  updateAlert(organization_id: string, alert_id: string, body: T.UpdateAlertRequest = {}, options?: RequestOptions): Promise<T.AlertRule> {
     return this.transport.request("PATCH", `/api/v1/organizations/${segment(organization_id, "organization_id")}/alerts/${segment(alert_id, "alert_id")}`, { body, options });
   }
 
@@ -1319,7 +1319,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  createComputer(organization_id: string, body: T.CreateComputerRequest, options?: RequestOptions): Promise<T.Computer> {
+  createComputer(organization_id: string, body: T.CreateComputerRequest = {}, options?: RequestOptions): Promise<T.Computer> {
     return this.transport.request("POST", `/api/v1/organizations/${segment(organization_id, "organization_id")}/computers`, { body, options });
   }
 
@@ -1330,7 +1330,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  createProjectComputer(project_id: string, body: T.CreateProjectComputerRequest, options?: RequestOptions): Promise<T.Computer> {
+  createProjectComputer(project_id: string, body: T.CreateProjectComputerRequest = {}, options?: RequestOptions): Promise<T.Computer> {
     return this.transport.request("POST", `/api/v1/projects/${segment(project_id, "project_id")}/computers`, { body, options });
   }
 
@@ -1460,7 +1460,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  resizeComputer(computer_id: string, body: T.ResizeComputerRequest, options?: RequestOptions): Promise<T.Computer> {
+  resizeComputer(computer_id: string, body: T.ResizeComputerRequest = {}, options?: RequestOptions): Promise<T.Computer> {
     return this.transport.request("POST", `/api/v1/computers/${segment(computer_id, "computer_id")}/resize`, { body, options });
   }
 
@@ -1471,7 +1471,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  duplicateComputer(computer_id: string, body: T.DuplicateComputerRequest, options?: RequestOptions): Promise<T.Computer> {
+  duplicateComputer(computer_id: string, body: T.DuplicateComputerRequest = {}, options?: RequestOptions): Promise<T.Computer> {
     return this.transport.request("POST", `/api/v1/computers/${segment(computer_id, "computer_id")}/duplicate`, { body, options });
   }
 
@@ -1535,7 +1535,7 @@ export class Api {
    *
    * Works with a token that may deploy.
    */
-  updateBucket(bucket_id: string, body: T.UpdateBucketRequest, options?: RequestOptions): Promise<T.Bucket> {
+  updateBucket(bucket_id: string, body: T.UpdateBucketRequest = {}, options?: RequestOptions): Promise<T.Bucket> {
     return this.transport.request("PATCH", `/api/v1/buckets/${segment(bucket_id, "bucket_id")}`, { body, options });
   }
 

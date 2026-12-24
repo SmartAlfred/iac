@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Writes both clients' types and methods from spec/. No dependencies.
+// Writes the clients' types and methods from spec/. No dependencies but gofmt, which comes with Go.
 //   node scripts/generate.mjs           write them
 //   node scripts/generate.mjs --check   fail if what's committed isn't what this would write
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const root = new URL("../", import.meta.url);
@@ -42,7 +43,6 @@ function operations() {
       out.push({
         id: op.operationId, method: method.toUpperCase(), path, pathParams, answers, body,
         query: params.filter((p) => p.in === "query"),
-        bodyRequired: !!op.requestBody?.required,
         doc: [op.summary, op.description].filter(Boolean).join("\n\n"),
       });
     }
@@ -123,7 +123,9 @@ function typescript() {
   for (const op of ops) {
     const required = op.query.some((p) => p.required);
     const args = op.pathParams.map((p) => `${p}: string`);
-    if (op.body) args.push(`body${op.bodyRequired ? "" : "?"}: ${q(ts(op.body, "  "))}`);
+    // A body with nothing in it that's required can be left out: {} is sent then.
+    const bodyNeeded = op.body && ((op.body.$ref ? schemas[refName(op.body.$ref)] : op.body).required ?? []).length > 0;
+    if (op.body) args.push(`body: ${q(ts(op.body, "  "))}${bodyNeeded ? "" : " = {}"}`);
     if (op.query.length) args.push(`query${required ? "" : "?"}: T.${queryType(op)}`);
     args.push("options?: RequestOptions");
     const answer = uniq(op.answers.map((a) => (a ? q(ts(a, "  ")) : "void"))).join(" | ") || "unknown";
@@ -290,7 +292,196 @@ function pyArgsOf(types, name, body, hint) {
   });
 }
 
-const files = { ...typescript(), ...python() };
+// ------------------------------------------------------------------------ Go
+
+const INITIALISMS = { api: "API", apis: "APIs", asn: "ASN", asns: "ASNs", cname: "CNAME", cpu: "CPU", cpus: "CPUs", dns: "DNS", gb: "GB", grpc: "GRPC", html: "HTML", http: "HTTP", id: "ID", ids: "IDs", ip: "IP", ip6: "IP6", ips: "IPs", json: "JSON", mb: "MB", ok: "OK", rps: "RPS", sha: "SHA", spa: "SPA", ssh: "SSH", tls: "TLS", toml: "TOML", ttl: "TTL", tx: "TX", rx: "RX", url: "URL", urls: "URLs" };
+const GO_KEYWORDS = new Set("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var ctx body query".split(" "));
+const goName = (s) => {
+  const words = s.replace(/([a-z0-9])([A-Z])/g, "$1_$2").split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const name = words.map((w) => INITIALISMS[w.toLowerCase()] ?? w[0].toUpperCase() + w.slice(1)).join("");
+  return /^[A-Z]/.test(name) ? name : `X${name}`;
+};
+const goParam = (s) => {
+  const [first, ...rest] = s.split("_");
+  const name = first + (rest.length ? goName(rest.join("_")) : "");
+  return GO_KEYWORDS.has(name) ? `${name}_` : name;
+};
+const goDoc = (text, pad = "") => (text ? `${text.split("\n").map((l) => `${pad}// ${l}`.trimEnd()).join("\n")}\n` : "");
+const deref = (s) => (s?.$ref ? schemas[refName(s.$ref)] : s);
+
+/** Turns schemas into structs. `out`: an answer's, where what may be missing is a pointer; otherwise
+ *  a request's, where it's an Opt. */
+class GoTypes {
+  constructor() { this.names = new Set(["Client", "Tools", "Error", "Option", "Opt", "Result", "Command", "PrivateAccess", "FinishedDeployment", "DeploymentFailedError", "New", "Set", "Null"]); this.decls = []; }
+  claim(name) { if (this.names.has(name)) throw new Error(`Go: two types are called ${name}`); this.names.add(name); return name; }
+  /** A schema's alternatives without null, and whether null is one. */
+  split(s) {
+    const many = variants(s) ?? [s];
+    let nullable = false;
+    const rest = [];
+    for (const v of many) {
+      if (v.type === "null" || v.const === null) { nullable = true; continue; }
+      if (variants(v)) { const r = this.split(v); nullable ||= r.nullable; rest.push(...r.rest); } else rest.push(v);
+    }
+    return { nullable: nullable || !!s.enum?.includes(null), rest };
+  }
+  type(s, hint, out) {
+    if (!s || s === true) return { t: "any" };
+    const { nullable, rest } = this.split(s);
+    if (!rest.length) return { t: "any", nullable: true };
+    return { t: rest.length > 1 ? this.several(rest, hint, out) : this.one(rest[0], hint, out), nullable };
+  }
+  several(list, hint, out) {
+    const objects = list.map(deref);
+    if (objects.every((o) => o.type === "object" && o.properties)) return this.struct(this.claim(hint), this.merge(objects), out);
+    const strings = list.some((v) => v.type === "string"), lists = list.some((v) => v.type === "array" && v.items?.type === "string");
+    if (list.length === 2 && strings && lists) return list.some((v) => v.enum) ? "PrivateAccess" : "Command";
+    // Lists of anything beside lists of something: the latter says more.
+    const known = list.filter((v) => !(v.type === "array" && !Object.keys(v.items ?? {}).length));
+    if (known.length === 1) return this.one(known[0], hint, out);
+    const types = uniq((known.length ? known : list).map((v) => (v.type === "object" || v.type === "array" ? JSON.stringify(v) : this.one(v, hint, out))));
+    if (types.length === 1) return this.one((known.length ? known : list)[0], hint, out);
+    return "any";
+  }
+  /** One object that can be any of these: a field is required if it is in all of them. */
+  merge(objects) {
+    const properties = {};
+    for (const o of objects) for (const [k, v] of Object.entries(o.properties)) (properties[k] ??= []).push(v);
+    return {
+      type: "object",
+      properties: Object.fromEntries(Object.entries(properties).map(([k, all]) => {
+        const different = uniq(all.map((v) => JSON.stringify(v))).map((v) => JSON.parse(v));
+        return [k, different.length === 1 ? different[0] : { description: different.find((v) => v.description)?.description, anyOf: different }];
+      })),
+      required: Object.keys(properties).filter((k) => objects.every((o) => o.required?.includes(k))),
+    };
+  }
+  one(s, hint, out) {
+    if (s.$ref) return refName(s.$ref) === "PrivateAccess" ? "PrivateAccess" : goName(refName(s.$ref));
+    if (s.allOf) { if (s.allOf.length === 1) return this.one(s.allOf[0], hint, out); throw new Error(`Go: allOf in ${hint}`); }
+    const type = s.type ?? ("const" in s || s.enum ? typeof (s.const ?? s.enum.find((v) => v !== null)) : undefined);
+    switch (type) {
+      case "string": return "string";
+      case "integer": return s.format === "int64" ? "int64" : "int";
+      case "number": return "float64";
+      case "boolean": return "bool";
+      case "array": return `[]${this.item(s.items, `${hint}Item`, out)}`;
+      case "object": case undefined:
+        if (s.properties && Object.keys(s.properties).length) return this.struct(this.claim(hint), s, out);
+        return type ? `map[string]${this.item(s.additionalProperties, `${hint}Value`, out)}` : "any";
+      default: throw new Error(`Go: unknown type ${type}`);
+    }
+  }
+  item(s, hint, out) {
+    const { t, nullable } = this.type(s, hint, out);
+    return nullable && !/^(\[\]|map|any)/.test(t) ? `*${t}` : t;
+  }
+  struct(name, s, out) {
+    const required = new Set(s.required ?? []), taken = new Set();
+    const fields = Object.entries(s.properties).map(([k, v]) => {
+      const field = goName(k);
+      if (taken.has(field)) throw new Error(`Go: ${name}.${field} is there twice`);
+      taken.add(field);
+      const { t, nullable } = this.type(v, name + field, out);
+      const own = /^(any|Command|PrivateAccess)$/.test(t); // Say by themselves that they're missing.
+      const several = /^(\[\]|map)/.test(t);
+      let type = t, tag = k;
+      if (out) { if ((nullable || !required.has(k)) && !own && !several) type = `*${t}`; }
+      else {
+        if (!required.has(k)) tag += ",omitzero";
+        if (!own && (nullable || (!required.has(k) && !several))) type = `Opt[${t}]`;
+      }
+      return `${goDoc([v.description, t !== "PrivateAccess" && oneOf(v)].filter(Boolean).join("\n"), "\t")}\t${field} ${type} \`json:"${tag}"\`\n`;
+    });
+    this.decls.push(`${goDoc(s.description ? `${name}: ${s.description}` : "")}type ${name} struct {\n${fields.join("")}}\n`);
+    return name;
+  }
+  named(name, s, out) {
+    if (name === "PrivateAccess") return;
+    this.claim(name);
+    if (s.type === "object" && s.properties) this.struct(name, s, out);
+    else {
+      const { rest } = this.split(s);
+      if (rest.length > 1 && rest.every((v) => deref(v).type === "object")) this.struct(name, this.merge(rest.map(deref)), out);
+      else this.decls.push(`${goDoc([`${name}${s.description ? `: ${s.description}` : ""}`, oneOf(s)].filter(Boolean).join("\n"))}type ${name} = ${this.type(s, `${name}Value`, out).t}\n`);
+    }
+  }
+}
+/** The values a string can have, for the docs: constants would have to be wrapped everywhere. */
+const oneOf = (s) => {
+  const values = [s, ...(variants(s) ?? [])].flatMap((v) => v.enum ?? ("const" in v ? [v.const] : [])).filter((v) => typeof v === "string");
+  return values.length ? `One of: ${uniq(values).join(", ")}` : "";
+};
+
+function go() {
+  const types = new GoTypes();
+  const asked = new Set();
+  const reach = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (x.$ref && !asked.has(refName(x.$ref))) { asked.add(refName(x.$ref)); reach(deref(x)); }
+    Object.values(x).forEach(reach);
+  };
+  ops.forEach((op) => reach(op.body));
+  const answered = new Set();
+  const reachOut = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (x.$ref && !answered.has(refName(x.$ref))) { answered.add(refName(x.$ref)); reachOut(deref(x)); }
+    Object.values(x).forEach(reachOut);
+  };
+  ops.forEach((op) => reachOut(op.answers));
+  for (const [n, s] of Object.entries(schemas)) {
+    if (asked.has(n) && answered.has(n) && s.type === "object") throw new Error(`Go: ${n} is both asked and answered`);
+    types.named(goName(n), s, !asked.has(n));
+  }
+  const imports = `import "context"\n`;
+  let api = "";
+  for (const op of ops) {
+    const name = goName(op.id);
+    if (name === "Tools" || name === "WaitForDeployment") throw new Error(`Go: ${name} is taken`);
+    const params = op.pathParams.map(goParam);
+    const args = ["ctx context.Context"];
+    if (params.length) args.push(`${params.join(", ")} string`);
+    if (op.body) args.push(`body ${types.type(op.body, `${name}Body`, false).t}`);
+    if (op.query.length) {
+      types.claim(`${name}Query`);
+      types.struct(`${name}Query`, querySchema(op), false);
+      args.push(`query *${name}Query`);
+    }
+    const sent = `ctx, c.transport, "${op.method}", "${op.path}", ${params.length ? `ids{${params.join(", ")}}` : "nil"}, ${op.query.length ? "query" : "nil"}, ${op.body ? "body" : "nil"}`;
+    const plain = `c.transport.request(${sent.replace("c.transport, ", "")})`;
+    const answers = uniq(op.answers.map((a) => JSON.stringify(a))).map((a) => JSON.parse(a));
+    if (answers.length !== 1) throw new Error(`Go: ${op.id} answers in several ways`);
+    const [a] = answers;
+    api += `\n${goDoc(`${name}: ${op.doc}`)}`;
+    const head = `func (c *Client) ${name}(${args.join(", ")})`;
+    if (a === null) api += `${head} error {\n\t_, err := ${plain}\n\treturn err\n}\n`;
+    else if (a.type === "string") api += `${head} (string, error) {\n\tdata, err := ${plain}\n\treturn string(data), err\n}\n`;
+    else {
+      const t = types.type(a, `${name}Answer`, true).t;
+      api += `${head} (*${t}, error) {\n\treturn call[${t}](${sent})\n}\n`;
+    }
+  }
+  let calls = `// Tools has every tool of Alf's MCP server, under the same name and with the same input.\ntype Tools struct {\n\ttransport *transport\n}\n`;
+  const inputs = new GoTypes();
+  inputs.names = types.names;
+  for (const tool of tools) {
+    const name = goName(tool.name), input = `${name}Input`;
+    if (hasInput(tool)) { inputs.claim(input); inputs.struct(input, { ...tool.inputSchema, description: undefined }, false); }
+    const text = TEXT_TOOLS.has(tool.name);
+    const sent = `t.transport.tool(ctx, "${tool.name}", ${hasInput(tool) ? "input" : "struct{}{}"}, ${!!tool.annotations?.readOnlyHint})`;
+    calls += `\n${goDoc(`${name}: ${tool.description}`)}func (t *Tools) ${name}(ctx context.Context${hasInput(tool) ? `, input ${input}` : ""}) (${text ? "string" : "Result"}, error) {\n${text ? `\tout, err := ${sent}\n\treturn string(out), err\n` : `\treturn ${sent}\n`}}\n`;
+  }
+  const head = `// Code generated by scripts/generate.mjs from spec/. DO NOT EDIT.\n\npackage alf\n`;
+  const fmt = (text) => execFileSync("gofmt", { input: text, encoding: "utf8", maxBuffer: 1 << 26 });
+  return {
+    "go/types.go": fmt(`${head}\n${types.decls.join("\n")}`),
+    "go/tool_inputs.go": fmt(`${head}\n${inputs.decls.join("\n")}`),
+    "go/api.go": fmt(`${head}\n${imports}${api}`),
+    "go/tools.go": fmt(`${head}\n${imports}\n${calls}`),
+  };
+}
+
+const files = { ...typescript(), ...python(), ...go() };
 let stale = 0;
 for (const [path, text] of Object.entries(files)) {
   const url = new URL(path, root);
