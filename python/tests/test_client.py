@@ -54,6 +54,21 @@ def test_endpoint() -> None:
     assert dict(sent[1].url.params) == {"from": "2026-01-01T00:00:00Z", "errors": "true"}
 
 
+def test_a_copy_is_reached_by_its_service_and_key() -> None:
+    alf, sent = client(*(httpx.Response(200, json={}) for _ in range(3)))
+    alf.put_copy("svc_1", "anna")
+    alf.list_copies("svc_1", prefix="team.", limit=2)
+    alf.link_copy("svc_1", "anna", path="/", embed=True)
+    at = "https://api.test/api/v1/services/svc_1/copies"
+    assert [(r.method, str(r.url)) for r in sent] == [("PUT", f"{at}/anna"), ("GET", f"{at}?prefix=team.&limit=2"), ("POST", f"{at}/anna/link")]
+    assert json.loads(sent[2].content) == {"path": "/", "embed": True}
+    # Without a key it would be the whole list's address.
+    for key in ("", ".."):
+        with pytest.raises(AlfError):
+            alf.delete_copy("svc_1", key)
+    assert len(sent) == 3
+
+
 @pytest.mark.parametrize("bad", ["", ".", "..", "echo hello", None])
 def test_an_id_that_would_make_another_path_is_refused(bad: Any) -> None:
     alf, sent = client()
@@ -68,6 +83,11 @@ def test_tool() -> None:
     assert str(sent[0].url) == "https://api.test/mcp"
     assert json.loads(sent[0].content)["params"] == {"name": "create_project", "arguments": {"name": "shop"}}
     assert alf.tools.get_logs(service_id="svc_1") == '{"level":"info"}'
+
+
+def test_an_empty_log_is_text() -> None:
+    alf, _ = client(httpx.Response(200, text=""))
+    assert alf.get_logs("svc_1") == ""
 
 
 def test_empty_and_text_answers() -> None:

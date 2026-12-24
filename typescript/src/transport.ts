@@ -68,8 +68,8 @@ export class Transport {
     const res = await this.send(method, url, body, method === "GET", options);
     if (res.status === 204) return undefined as R;
     const text = await res.text();
-    if (!text) return undefined as R;
-    return (isJson(res) ? JSON.parse(text) : text) as R;
+    if (!isJson(res)) return text as R; // Also when it's empty: a log with nothing in it yet.
+    return (text ? JSON.parse(text) : undefined) as R;
   }
 
   async tool<R>(name: string, args: Record<string, unknown>, how: { readOnly?: boolean; text?: boolean }, options?: RequestOptions): Promise<R> {

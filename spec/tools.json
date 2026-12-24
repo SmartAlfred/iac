@@ -250,6 +250,12 @@
      "type": "integer",
      "minimum": 1,
      "maximum": 1000
+    },
+    "copy": {
+     "description": "A service with copies: only this one's, by its key (else every copy's, each line with its key)",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
     }
    },
    "required": [
@@ -314,6 +320,12 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 100
+    },
+    "copy": {
+     "description": "Only what this copy wrote, by its key (a service with copies)",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128
     },
     "container": {
      "description": "With server_id: 1 its own container, 2 and up one added under load",
@@ -740,6 +752,36 @@
     },
     "always_on": {
      "type": "boolean"
+    },
+    "stop_after_s": {
+     "description": "Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given)",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "copies": {
+     "description": "One container for each key (a user, a document) instead of one for everybody, each with its own volume and unable to reach the others. For \"every user gets their own\". The app's backend makes a copy with PUT /services/{id}/copies/{key} and calls http://name:port with the header Alf-Copy: <key>; the container reads its key in ALF_COPY. Private by default. Needs max_copies and max_awake",
+     "type": "string",
+     "const": "by_key"
+    },
+    "max_copies": {
+     "description": "With copies: how many may exist (Hobby 10)",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000000
+    },
+    "max_awake": {
+     "description": "With copies: how many may be awake at once. Awake ones are billed by their size, so this limits the bill",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
     },
     "size": {
      "description": "Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had",
@@ -1296,6 +1338,31 @@
     },
     "always_on": {
      "type": "boolean"
+    },
+    "stop_after_s": {
+     "description": "Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given)",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "max_copies": {
+     "description": "With copies: how many may exist",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000000
+    },
+    "max_awake": {
+     "description": "With copies: how many may be awake at once",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
     },
     "size": {
      "description": "Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had",
@@ -2177,6 +2244,11 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 100
+    },
+    "copy": {
+     "description": "In a service that runs as copies: the key of the one to work in, which is started if it rests",
+     "type": "string",
+     "maxLength": 128
     }
    },
    "required": [
@@ -2227,6 +2299,11 @@
     "live": {
      "description": "Without a session: work in the service's own running container",
      "type": "boolean"
+    },
+    "copy": {
+     "description": "In a service that runs as copies: the key of the one to run in, which is started if it rests",
+     "type": "string",
+     "maxLength": 128
     },
     "timeout_s": {
      "description": "Default 120",
@@ -3392,6 +3469,184 @@
   }
  },
  {
+  "name": "list_copies",
+  "title": "List a service's copies",
+  "description": "The copies of a service that has one container per key (copies = by_key): each key with its state (awake, starting, asleep: on in about 0.1 s, rest: stopped, on in seconds), when it was last used, why its last start failed (error), and what it holds in memory and on disk; and how many there are of each (counts). Pages of up to 200, by key: go on with after = next.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "state": {
+     "description": "failing: those whose last start failed",
+     "type": "string",
+     "enum": [
+      "awake",
+      "asleep",
+      "rest",
+      "failing"
+     ]
+    },
+    "prefix": {
+     "description": "Only keys that start with this",
+     "type": "string",
+     "maxLength": 128
+    },
+    "after": {
+     "type": "string",
+     "maxLength": 128
+    },
+    "limit": {
+     "description": "Default 50",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List a service's copies",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_copy",
+  "title": "Make a copy of a service",
+  "description": "Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy). An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128,
+     "description": "The copy's key, like a user's id: letters, digits, dots, dashes and underscores"
+    }
+   },
+   "required": [
+    "service_id",
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Make a copy of a service",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "start_copy",
+  "title": "Start a copy",
+  "description": "Wakes or starts one copy without a request, so the first one needn't wait. If it can't start, the error says why; search_logs with copy shows what it wrote.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128,
+     "description": "The copy's key, like a user's id: letters, digits, dots, dashes and underscores"
+    }
+   },
+   "required": [
+    "service_id",
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Start a copy",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "stop_copy",
+  "title": "Stop a copy",
+  "description": "Stops one copy's container. Its volume stays, and the next request for it starts it again.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128,
+     "description": "The copy's key, like a user's id: letters, digits, dots, dashes and underscores"
+    }
+   },
+   "required": [
+    "service_id",
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Stop a copy",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_copy",
+  "title": "Delete a copy",
+  "description": "Deletes one copy for good, WITH ITS VOLUME and backups. Can't be undone. Only for tokens that may delete (whoami says), and only what the user asked to have deleted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "key": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 128,
+     "description": "The copy's key, like a user's id: letters, digits, dots, dashes and underscores"
+    }
+   },
+   "required": [
+    "service_id",
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a copy",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
   "name": "delete_service",
   "title": "Delete a service",
   "description": "Deletes a service for good: its containers, its address and custom domains, its public ports, its deployments and its volumes, WITH THEIR DATA and snapshots. It all goes at once and can't be undone. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, tell the user first: its snapshots go with it, so they have to download one to keep it.",
@@ -4151,6 +4406,7 @@
        "alert_firing",
        "alert_resolved",
        "service_moved",
+       "copies_limit",
        "log_drain_failed"
       ]
      }

@@ -372,6 +372,39 @@ class ContainerState(TypedDict):
     cpu_percent: float | None
 
 
+class Copy(TypedDict):
+    key: str
+    id: str
+    url: str | None
+    """Its own address, when its service is public (null otherwise). It opens with a link (POST …/link), unless the service's access is "public"."""
+    state: Literal["starting", "asleep", "rest", "awake"]
+    """awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds."""
+    server_id: str | None
+    deployment_id: str | None
+    created_at: str
+    last_used_at: str | None
+    awake_since: str | None
+    error: str | None
+    """Why its last start failed, and how many in a row did."""
+    failures: float
+    memory_bytes: int | None
+    disk_bytes: int | None
+    last_backup_at: str | None
+    restored_from: str | None
+    """The backup its volume was last made from, after its server was lost or it moved."""
+
+
+class CopyCounts(TypedDict):
+    max: float
+    max_awake: float
+    made: float
+    awake: float
+    asleep: float
+    failing: float
+    stored: float
+    disk_bytes: int
+
+
 class Crash(TypedDict):
     at: str
     kind: Literal["unhealthy", "exited", "out_of_memory"]
@@ -508,6 +541,9 @@ class CreateServiceRequest(TypedDict):
     port: NotRequired[int | None]
     env: NotRequired[dict[str, str]]
     sleep_after_s: NotRequired[int]
+    stop_after_s: NotRequired[int | None]
+    max_copies: NotRequired[int]
+    max_awake: NotRequired[int]
     always_on: NotRequired[bool]
     size: NotRequired[Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"]]
     memory_mb: NotRequired[int | None]
@@ -539,6 +575,7 @@ class CreateServiceRequest(TypedDict):
     rate_limits: NotRequired[Any]
     """Gone: a limit is a rule now (action "limit" in rules). Refused if sent."""
     secrets: NotRequired[dict[str, str]]
+    copies: NotRequired[Literal["by_key"]]
     volumes: NotRequired[list[CreateServiceRequestVolumesItem]]
 
 
@@ -849,6 +886,7 @@ class ExecInServiceRequest(TypedDict):
     user: NotRequired[str]
     env: NotRequired[dict[str, str]]
     server_id: NotRequired[str]
+    copy: NotRequired[str]
 
 
 class ExecResult(TypedDict):
@@ -1300,6 +1338,18 @@ class LastDeploy(TypedDict):
     service_id: str
 
 
+class LinkCopyRequest(TypedDict):
+    path: NotRequired[str]
+    expires_in_s: NotRequired[int]
+    open_s: NotRequired[int]
+    embed: NotRequired[bool]
+
+
+class LinkCopyResult(TypedDict):
+    url: str
+    expires_at: str
+
+
 class ListAlertsResultMeasures(TypedDict):
     error_rate: Literal["Percentage of requests answered with a 5xx"]
     p95_ms: Literal["95th percentile response time, in milliseconds"]
@@ -1366,6 +1416,12 @@ class ListConnectionsResult(TypedDict):
     offline: NotRequired[list[str]]
     connections: list[SeenConnection]
     cursor: str
+
+
+class ListCopiesResult(TypedDict):
+    data: list[Copy]
+    next_cursor: str | None
+    counts: CopyCounts
 
 
 class ListCrashesResult(TypedDict):
@@ -2025,6 +2081,7 @@ class SearchProjectLogsResultLinesItem(TypedDict):
     line: str
     server_id: str
     container: float
+    copy: NotRequired[str]
 
 
 class SearchProjectLogsResult(TypedDict):
@@ -2040,6 +2097,7 @@ class SearchServiceLogsResultLinesItem(TypedDict):
     line: str
     server_id: str
     container: float
+    copy: NotRequired[str]
 
 
 class SearchServiceLogsResult(TypedDict):
@@ -2080,6 +2138,18 @@ SeenRequest = TypedDict(
         "server": "NotRequired[str]",
     },
 )
+
+
+class ServiceCopies(TypedDict):
+    """A container for each key (docs/copies.md): how many copies may exist and be awake at once, and how many there are, are awake, are paused and failed to start, as last counted; null: it hasn't got copies."""
+
+    by: Literal["key"]
+    max: float
+    max_awake: float
+    made: float
+    awake: float
+    asleep: float
+    failing: float
 
 
 class ServiceComputer(TypedDict):
@@ -2273,6 +2343,10 @@ ServiceMove = TypedDict(
 
 class Service(TypedDict):
     sleep_after_s: int
+    stop_after_s: int | None
+    """Seconds asleep before its container is stopped, to hold no memory; null: it stays paused."""
+    copies: ServiceCopies | None
+    """A container for each key (docs/copies.md): how many copies may exist and be awake at once, and how many there are, are awake, are paused and failed to start, as last counted; null: it hasn't got copies."""
     stopped: bool
     """Switched off by its owner: nothing runs it until someone starts it again."""
     stopped_at: str | None
@@ -2772,6 +2846,9 @@ class UpdateServiceRequest(TypedDict):
     build_context: NotRequired[str]
     port: NotRequired[int | None]
     sleep_after_s: NotRequired[int]
+    stop_after_s: NotRequired[int | None]
+    max_copies: NotRequired[int]
+    max_awake: NotRequired[int]
     always_on: NotRequired[bool]
     size: NotRequired[Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"]]
     memory_mb: NotRequired[int | None]

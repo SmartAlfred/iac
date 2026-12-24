@@ -80,9 +80,11 @@ class Transport:
     def request(self, method: str, path: str, *, query: dict[str, Any] | None = None, body: dict[str, Any] | None = None) -> Any:
         params = {k: _query(v) for k, v in _given(query or {}).items() if v is not None}
         res = self._send(method, path, params, None if body is None else _given(body), safe=method == "GET")
-        if res.status_code == 204 or not res.content:
+        if res.status_code == 204:
             return None
-        return res.json() if "json" in res.headers.get("content-type", "") else res.text
+        if "json" not in res.headers.get("content-type", ""):
+            return res.text  # Also when it's empty: a log with nothing in it yet.
+        return res.json() if res.content else None
 
     def tool(self, name: str, args: dict[str, Any], *, read_only: bool = False, text: bool = False) -> Any:
         self._rpc_id += 1

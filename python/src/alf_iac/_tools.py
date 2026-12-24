@@ -114,13 +114,15 @@ class Tools:
         lines: int | Unset = UNSET,
         server_id: str | Unset = UNSET,
         container: int | Unset = UNSET,
+        copy: str | Unset = UNSET,
     ) -> str:
         """The running container's recent output (stdout and stderr), from the first server it runs on unless server_id is given. Under load a service runs more containers on a server: container (2 and up, as get_service's instances[].containers list them) reads one of those instead of its own.
 
         Args:
             container: 1 its own (default), 2 and up one added under load
+            copy: A service with copies: only this one's, by its key (else every copy's, each line with its key)
         """
-        _args = {"service_id": service_id, "lines": lines, "server_id": server_id, "container": container}
+        _args = {"service_id": service_id, "lines": lines, "server_id": server_id, "container": container, "copy": copy}
         return self._transport.tool("get_logs", _args, read_only=True, text=True)
 
     def search_logs(
@@ -135,6 +137,7 @@ class Tools:
         stderr_only: bool | Unset = UNSET,
         limit: int | Unset = UNSET,
         server_id: str | Unset = UNSET,
+        copy: str | Unset = UNSET,
         container: int | Unset = UNSET,
         errors: bool | Unset = UNSET,
     ) -> Any:
@@ -147,10 +150,11 @@ class Tools:
             from_: RFC 3339, e.g. 2026-10-11T14:00:00Z
             stderr_only: Only what it wrote to stderr
             limit: Default 200
+            copy: Only what this copy wrote, by its key (a service with copies)
             container: With server_id: 1 its own container, 2 and up one added under load
             errors: Each error once, with its stack trace and how often, instead of lines
         """
-        _args = {"service_id": service_id, "q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "limit": limit, "server_id": server_id, "container": container, "errors": errors}
+        _args = {"service_id": service_id, "q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "limit": limit, "server_id": server_id, "copy": copy, "container": container, "errors": errors}
         return self._transport.tool("search_logs", _args, read_only=True)
 
     def log_span(
@@ -257,6 +261,10 @@ class Tools:
         region_instances: dict[str, int] | None | Unset = UNSET,
         sleep_after_s: int | Unset = UNSET,
         always_on: bool | Unset = UNSET,
+        stop_after_s: int | None | Unset = UNSET,
+        copies: Literal["by_key"] | Unset = UNSET,
+        max_copies: int | Unset = UNSET,
+        max_awake: int | Unset = UNSET,
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
         max_replicas: int | Unset = UNSET,
         min_replicas: int | None | Unset = UNSET,
@@ -291,6 +299,10 @@ class Tools:
             regions: The regions it may run in, as list_servers names them; its instances are spread over them. Left out or null: anywhere
             region_instances: How many instances in each region, e.g. {"Europe": 2, "US": 1}: its regions become these and its instances their sum (at most as many in a region as it has servers). null: spread by themselves
             sleep_after_s: Seconds without requests before it sleeps; 0 never. Default 600 for a public service; a private one always runs unless given one (then calls from inside the project wake it)
+            stop_after_s: Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given)
+            copies: One container for each key (a user, a document) instead of one for everybody, each with its own volume and unable to reach the others. For "every user gets their own". The app's backend makes a copy with PUT /services/{id}/copies/{key} and calls http://name:port with the header Alf-Copy: <key>; the container reads its key in ALF_COPY. Private by default. Needs max_copies and max_awake
+            max_copies: With copies: how many may exist (Hobby 10)
+            max_awake: With copies: how many may be awake at once. Awake ones are billed by their size, so this limits the bill
             size: Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had
             max_replicas: The most containers under load: any number, though one server runs at most 120 of them
             min_replicas: The fewest containers each instance keeps running, however quiet it gets (at most max_replicas, and 120): it never sleeps with one, and each is billed while it runs. For traffic that comes in bursts. null: no minimum
@@ -306,7 +318,7 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "stop_after_s": stop_after_s, "copies": copies, "max_copies": max_copies, "max_awake": max_awake, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
         return self._transport.tool("create_service", _args)
 
     def add_database(
@@ -429,6 +441,9 @@ class Tools:
         region_instances: dict[str, int] | None | Unset = UNSET,
         sleep_after_s: int | Unset = UNSET,
         always_on: bool | Unset = UNSET,
+        stop_after_s: int | None | Unset = UNSET,
+        max_copies: int | Unset = UNSET,
+        max_awake: int | Unset = UNSET,
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
         max_replicas: int | Unset = UNSET,
         min_replicas: int | None | Unset = UNSET,
@@ -451,6 +466,9 @@ class Tools:
             release_command: Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it
             regions: The regions it may run in, as list_servers names them; its instances are spread over them. Left out or null: anywhere. A service with a volume runs once, where its data is: one other region moves it there with its data (it's stopped once while its volumes are copied; get_service's move says how that goes)
             region_instances: How many instances in each region, e.g. {"Europe": 2, "US": 1}: its regions become these and its instances their sum (at most as many in a region as it has servers). null: spread by themselves
+            stop_after_s: Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given)
+            max_copies: With copies: how many may exist
+            max_awake: With copies: how many may be awake at once
             size: Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had
             min_replicas: The fewest containers each instance keeps running, however quiet it gets (at most max_replicas, and 120): it never sleeps with one, and each is billed while it runs. For traffic that comes in bursts. null: no minimum
             build_target: Built from code: the Dockerfile stage to build (FROM … AS name); null: its last
@@ -463,7 +481,7 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "stop_after_s": stop_after_s, "max_copies": max_copies, "max_awake": max_awake, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
         return self._transport.tool("update_service", _args)
 
     def get_rules(
@@ -635,14 +653,16 @@ class Tools:
         live: bool | Unset = UNSET,
         idle_s: int | Unset = UNSET,
         server_id: str | Unset = UNSET,
+        copy: str | Unset = UNSET,
     ) -> Any:
         """Opens a container to work in and keeps it, so what one command does is still there for the next (install a tool, then use it). By default it's a fresh container of the service's image with its variables, secrets, volumes and project network; `live` works in the service's own running container instead. It closes itself after `idle_s` without a command (15 minutes by default). A fresh session's container is metered like any other container of that service. Needs a token that may run commands.
 
         Args:
             live: Work in the service's own running container (it's held awake while the session lasts)
             idle_s: Default 900
+            copy: In a service that runs as copies: the key of the one to work in, which is started if it rests
         """
-        _args = {"service_id": service_id, "live": live, "idle_s": idle_s, "server_id": server_id}
+        _args = {"service_id": service_id, "live": live, "idle_s": idle_s, "server_id": server_id, "copy": copy}
         return self._transport.tool("open_session", _args)
 
     def exec(
@@ -652,6 +672,7 @@ class Tools:
         session_id: str | Unset = UNSET,
         service_id: str | Unset = UNSET,
         live: bool | Unset = UNSET,
+        copy: str | Unset = UNSET,
         timeout_s: int | Unset = UNSET,
         workdir: str | Unset = UNSET,
         user: str | Unset = UNSET,
@@ -661,10 +682,11 @@ class Tools:
 
         Args:
             live: Without a session: work in the service's own running container
+            copy: In a service that runs as copies: the key of the one to run in, which is started if it rests
             timeout_s: Default 120
             env: Extra variables for this command only
         """
-        _args = {"command": command, "session_id": session_id, "service_id": service_id, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env}
+        _args = {"command": command, "session_id": session_id, "service_id": service_id, "live": live, "copy": copy, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env}
         return self._transport.tool("exec", _args)
 
     def list_sessions(
@@ -1045,6 +1067,81 @@ class Tools:
         _args = {"service_id": service_id}
         return self._transport.tool("start_service", _args)
 
+    def list_copies(
+        self,
+        *,
+        service_id: str,
+        state: Literal["awake", "asleep", "rest", "failing"] | Unset = UNSET,
+        prefix: str | Unset = UNSET,
+        after: str | Unset = UNSET,
+        limit: int | Unset = UNSET,
+    ) -> Any:
+        """The copies of a service that has one container per key (copies = by_key): each key with its state (awake, starting, asleep: on in about 0.1 s, rest: stopped, on in seconds), when it was last used, why its last start failed (error), and what it holds in memory and on disk; and how many there are of each (counts). Pages of up to 200, by key: go on with after = next.
+
+        Args:
+            state: failing: those whose last start failed
+            prefix: Only keys that start with this
+            limit: Default 50
+        """
+        _args = {"service_id": service_id, "state": state, "prefix": prefix, "after": after, "limit": limit}
+        return self._transport.tool("list_copies", _args, read_only=True)
+
+    def create_copy(
+        self,
+        *,
+        service_id: str,
+        key: str,
+    ) -> Any:
+        """Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy). An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out.
+
+        Args:
+            key: The copy's key, like a user's id: letters, digits, dots, dashes and underscores
+        """
+        _args = {"service_id": service_id, "key": key}
+        return self._transport.tool("create_copy", _args)
+
+    def start_copy(
+        self,
+        *,
+        service_id: str,
+        key: str,
+    ) -> Any:
+        """Wakes or starts one copy without a request, so the first one needn't wait. If it can't start, the error says why; search_logs with copy shows what it wrote.
+
+        Args:
+            key: The copy's key, like a user's id: letters, digits, dots, dashes and underscores
+        """
+        _args = {"service_id": service_id, "key": key}
+        return self._transport.tool("start_copy", _args)
+
+    def stop_copy(
+        self,
+        *,
+        service_id: str,
+        key: str,
+    ) -> Any:
+        """Stops one copy's container. Its volume stays, and the next request for it starts it again.
+
+        Args:
+            key: The copy's key, like a user's id: letters, digits, dots, dashes and underscores
+        """
+        _args = {"service_id": service_id, "key": key}
+        return self._transport.tool("stop_copy", _args)
+
+    def delete_copy(
+        self,
+        *,
+        service_id: str,
+        key: str,
+    ) -> Any:
+        """Deletes one copy for good, WITH ITS VOLUME and backups. Can't be undone. Only for tokens that may delete (whoami says), and only what the user asked to have deleted.
+
+        Args:
+            key: The copy's key, like a user's id: letters, digits, dots, dashes and underscores
+        """
+        _args = {"service_id": service_id, "key": key}
+        return self._transport.tool("delete_copy", _args)
+
     def delete_service(
         self,
         *,
@@ -1334,7 +1431,7 @@ class Tools:
         *,
         kind: Literal["slack", "discord", "webhook", "email"],
         target: str,
-        events: list[Literal["deploy_failed", "deploy_live", "agent_change", "server_offline", "backup_failed", "spend_capped", "credit_used", "volume_full", "volume_grew", "memory_pressure", "app_crashed", "alert_firing", "alert_resolved", "service_moved", "log_drain_failed"]],
+        events: list[Literal["deploy_failed", "deploy_live", "agent_change", "server_offline", "backup_failed", "spend_capped", "credit_used", "volume_full", "volume_grew", "memory_pressure", "app_crashed", "alert_firing", "alert_resolved", "service_moved", "copies_limit", "log_drain_failed"]],
         name: str | Unset = UNSET,
     ) -> Any:
         """Adds somewhere the organization is told things: a Slack or Discord incoming-webhook URL, any webhook URL, or an email address, and the events it listens for (list_notification_channels says which exist; for alerts: alert_firing and alert_resolved). Only with a target the user gave: whoever receives it reads what happens in the organization. A webhook's signing_secret is returned once, here, and never again. A channel can't be changed: to change its events, add a new one and remove the old.

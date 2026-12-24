@@ -320,6 +320,39 @@ export interface ContainerState {
   cpu_percent: number | null;
 }
 
+export interface Copy {
+  key: string;
+  id: string;
+  /** Its own address, when its service is public (null otherwise). It opens with a link (POST …/link), unless the service's access is "public". */
+  url: string | null;
+  /** awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds. */
+  state: "starting" | "asleep" | "rest" | "awake";
+  server_id: string | null;
+  deployment_id: string | null;
+  created_at: string;
+  last_used_at: string | null;
+  awake_since: string | null;
+  /** Why its last start failed, and how many in a row did. */
+  error: string | null;
+  failures: number;
+  memory_bytes: number | null;
+  disk_bytes: number | null;
+  last_backup_at: string | null;
+  /** The backup its volume was last made from, after its server was lost or it moved. */
+  restored_from: string | null;
+}
+
+export interface CopyCounts {
+  max: number;
+  max_awake: number;
+  made: number;
+  awake: number;
+  asleep: number;
+  failing: number;
+  stored: number;
+  disk_bytes: number;
+}
+
 export interface Crash {
   at: string;
   kind: "unhealthy" | "exited" | "out_of_memory";
@@ -426,6 +459,9 @@ export interface CreateServiceRequest {
   port?: number | null;
   env?: Record<string, string>;
   sleep_after_s?: number;
+  stop_after_s?: number | null;
+  max_copies?: number;
+  max_awake?: number;
   always_on?: boolean;
   size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
   memory_mb?: number | null;
@@ -476,6 +512,7 @@ export interface CreateServiceRequest {
   /** Gone: a limit is a rule now (action "limit" in rules). Refused if sent. */
   rate_limits?: unknown;
   secrets?: Record<string, string>;
+  copies?: "by_key";
   volumes?: Array<{
     name: string;
     mount_path: string;
@@ -781,6 +818,7 @@ export interface ExecInServiceRequest {
   user?: string;
   env?: Record<string, string>;
   server_id?: string;
+  copy?: string;
 }
 
 export interface ExecResult {
@@ -1180,6 +1218,18 @@ export interface LastDeploy {
   service_id: string;
 }
 
+export interface LinkCopyRequest {
+  path?: string;
+  expires_in_s?: number;
+  open_s?: number;
+  embed?: boolean;
+}
+
+export interface LinkCopyResult {
+  url: string;
+  expires_at: string;
+}
+
 export interface ListAlertsResult {
   measures: {
     error_rate: "Percentage of requests answered with a 5xx";
@@ -1238,6 +1288,12 @@ export interface ListConnectionsResult {
   offline?: string[];
   connections: SeenConnection[];
   cursor: string;
+}
+
+export interface ListCopiesResult {
+  data: Copy[];
+  next_cursor: string | null;
+  counts: CopyCounts;
 }
 
 export interface ListCrashesResult {
@@ -1836,6 +1892,7 @@ export interface SearchProjectLogsResult {
     line: string;
     server_id: string;
     container: number;
+    copy?: string;
   }>;
   more: boolean;
   cursor: string | null;
@@ -1849,6 +1906,7 @@ export interface SearchServiceLogsResult {
     line: string;
     server_id: string;
     container: number;
+    copy?: string;
   }>;
   /** There may be more, before the first of these: ask again with before = cursor. */
   more: boolean;
@@ -1889,6 +1947,18 @@ export interface SeenRequest {
 
 export interface Service {
   sleep_after_s: number;
+  /** Seconds asleep before its container is stopped, to hold no memory; null: it stays paused. */
+  stop_after_s: number | null;
+  /** A container for each key (docs/copies.md): how many copies may exist and be awake at once, and how many there are, are awake, are paused and failed to start, as last counted; null: it hasn't got copies. */
+  copies: {
+    by: "key";
+    max: number;
+    max_awake: number;
+    made: number;
+    awake: number;
+    asleep: number;
+    failing: number;
+  } | null;
   /** Switched off by its owner: nothing runs it until someone starts it again. */
   stopped: boolean;
   stopped_at: string | null;
@@ -2481,6 +2551,9 @@ export interface UpdateServiceRequest {
   build_context?: string;
   port?: number | null;
   sleep_after_s?: number;
+  stop_after_s?: number | null;
+  max_copies?: number;
+  max_awake?: number;
   always_on?: boolean;
   size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
   memory_mb?: number | null;
@@ -2652,6 +2725,8 @@ export interface GetLogsQuery {
   server?: string;
   /** Which of its containers there: 1 its own (the default), 2 and up one added under load (`instances[].containers`). */
   container?: number;
+  /** Of a service with copies: only this one's, by its key. Without it every copy's, each line starting with `[key]`. They are read from what's kept, so a stopped copy's are there too, a few seconds behind. */
+  copy?: string;
 }
 
 export interface GetServiceMetricsQuery {
@@ -2790,6 +2865,17 @@ export interface GetCodeFileQuery {
   deployment_id?: string;
 }
 
+export interface ListCopiesQuery {
+  /** Only `awake`, `asleep`, `rest` or `failing` ones */
+  state?: string;
+  /** Only keys that start with this */
+  prefix?: string;
+  /** How many */
+  limit?: number;
+  /** Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more */
+  cursor?: string;
+}
+
 export interface CompareEnvironmentsQuery {
   /** The other environment's project id. */
   into?: string;
@@ -2816,6 +2902,8 @@ export interface SearchServiceLogsQuery {
   server_id?: string;
   /** With `server_id`: only this container there (1 its own, 2 and up added under load) */
   container?: number;
+  /** Only what this copy wrote, by its key (a service with copies) */
+  copy?: string;
 }
 
 export interface SearchProjectLogsQuery {

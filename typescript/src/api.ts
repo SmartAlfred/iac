@@ -980,6 +980,92 @@ export class Api {
   }
 
   /**
+   * A service's copies
+   *
+   * For a service made with `copies: "by_key"`: its copies by key, and how many there are and run now (`counts`). `awake` ones run, `asleep` ones are paused and on in about 0.1 s, `rest` ones hold nothing but their volume and take seconds to start; `failing` are those whose last start failed, with why in `error`.
+   *
+   * Works with a token.
+   */
+  listCopies(service_id: string, query?: T.ListCopiesQuery, options?: RequestOptions): Promise<T.ListCopiesResult> {
+    return this.transport.request("GET", `/api/v1/services/${segment(service_id, "service_id")}/copies`, { query: { ...query }, options });
+  }
+
+  /**
+   * A copy
+   *
+   * Works with a token.
+   */
+  getCopy(service_id: string, key: string, options?: RequestOptions): Promise<T.Copy> {
+    return this.transport.request("GET", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}`, { options });
+  }
+
+  /**
+   * Make a copy, or get the one there is
+   *
+   * Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. 409 when there are as many as `max_copies` allows.
+   *
+   * Works with a token that may deploy.
+   */
+  putCopy(service_id: string, key: string, options?: RequestOptions): Promise<T.Copy> {
+    return this.transport.request("PUT", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}`, { options });
+  }
+
+  /**
+   * Delete a copy
+   *
+   * With its volume and its backups, at once and for good.
+   *
+   * Works with a token that may delete.
+   */
+  deleteCopy(service_id: string, key: string, options?: RequestOptions): Promise<void> {
+    return this.transport.request("DELETE", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}`, { options });
+  }
+
+  /**
+   * Start a copy before anyone visits
+   *
+   * Answers once it runs. 429 when as many are awake as `max_awake` allows; 503 with why when it didn't start.
+   *
+   * Works with a token that may deploy.
+   */
+  startCopy(service_id: string, key: string, options?: RequestOptions): Promise<T.Copy> {
+    return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}/start`, { options });
+  }
+
+  /**
+   * Stop a copy
+   *
+   * It keeps its volume, and starts again with its next request.
+   *
+   * Works with a token that may deploy.
+   */
+  stopCopy(service_id: string, key: string, options?: RequestOptions): Promise<T.Copy> {
+    return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}/stop`, { options });
+  }
+
+  /**
+   * Back up a copy's volume now
+   *
+   * Copies that were used are backed up once a day anyway. `last_backup_at` says when it's done.
+   *
+   * Works with a token that may deploy.
+   */
+  backUpCopy(service_id: string, key: string, options?: RequestOptions): Promise<T.Copy> {
+    return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}/backup`, { options });
+  }
+
+  /**
+   * A link that opens a copy in a browser
+   *
+   * For a public service: each copy has an address of its own (`url`), which opens with a link. Your backend signs its user in, asks for a link and sends the browser there. The link works for `expires_in_s` seconds (60) and lets that browser in for `open_s` (12 hours); `path` is where in the app it leads, and `embed` is for showing it in a frame of your own page. Anyone with the link gets in, so don't store it.
+   *
+   * Works with a token that may deploy.
+   */
+  linkCopy(service_id: string, key: string, body: T.LinkCopyRequest, options?: RequestOptions): Promise<T.LinkCopyResult> {
+    return this.transport.request("POST", `/api/v1/services/${segment(service_id, "service_id")}/copies/${segment(key, "key")}/link`, { body, options });
+  }
+
+  /**
    * A project's environments
    *
    * Works with a token.

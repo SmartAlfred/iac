@@ -42,6 +42,8 @@ export interface GetLogsInput {
   server_id?: string;
   /** 1 its own (default), 2 and up one added under load */
   container?: number;
+  /** A service with copies: only this one's, by its key (else every copy's, each line with its key) */
+  copy?: string;
 }
 
 export interface SearchLogsInput {
@@ -60,6 +62,8 @@ export interface SearchLogsInput {
   /** Default 200 */
   limit?: number;
   server_id?: string;
+  /** Only what this copy wrote, by its key (a service with copies) */
+  copy?: string;
   /** With server_id: 1 its own container, 2 and up one added under load */
   container?: number;
   /** Each error once, with its stack trace and how often, instead of lines */
@@ -150,6 +154,14 @@ export interface CreateServiceInput {
   /** Seconds without requests before it sleeps; 0 never. Default 600 for a public service; a private one always runs unless given one (then calls from inside the project wake it) */
   sleep_after_s?: number;
   always_on?: boolean;
+  /** Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given) */
+  stop_after_s?: number | null;
+  /** One container for each key (a user, a document) instead of one for everybody, each with its own volume and unable to reach the others. For "every user gets their own". The app's backend makes a copy with PUT /services/{id}/copies/{key} and calls http://name:port with the header Alf-Copy: <key>; the container reads its key in ALF_COPY. Private by default. Needs max_copies and max_awake */
+  copies?: "by_key";
+  /** With copies: how many may exist (Hobby 10) */
+  max_copies?: number;
+  /** With copies: how many may be awake at once. Awake ones are billed by their size, so this limits the bill */
+  max_awake?: number;
   /** Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had */
   size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
   /** The most containers under load: any number, though one server runs at most 120 of them */
@@ -251,6 +263,12 @@ export interface UpdateServiceInput {
   region_instances?: Record<string, number> | null;
   sleep_after_s?: number;
   always_on?: boolean;
+  /** Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given) */
+  stop_after_s?: number | null;
+  /** With copies: how many may exist */
+  max_copies?: number;
+  /** With copies: how many may be awake at once */
+  max_awake?: number;
   /** Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had */
   size?: "xs" | "s" | "m" | "l" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
   max_replicas?: number;
@@ -450,6 +468,8 @@ export interface OpenSessionInput {
   /** Default 900 */
   idle_s?: number;
   server_id?: string;
+  /** In a service that runs as copies: the key of the one to work in, which is started if it rests */
+  copy?: string;
 }
 
 export interface ExecInput {
@@ -458,6 +478,8 @@ export interface ExecInput {
   service_id?: string;
   /** Without a session: work in the service's own running container */
   live?: boolean;
+  /** In a service that runs as copies: the key of the one to run in, which is started if it rests */
+  copy?: string;
   /** Default 120 */
   timeout_s?: number;
   workdir?: string;
@@ -669,6 +691,41 @@ export interface StartServiceInput {
   service_id: string;
 }
 
+export interface ListCopiesInput {
+  service_id: string;
+  /** failing: those whose last start failed */
+  state?: "awake" | "asleep" | "rest" | "failing";
+  /** Only keys that start with this */
+  prefix?: string;
+  after?: string;
+  /** Default 50 */
+  limit?: number;
+}
+
+export interface CreateCopyInput {
+  service_id: string;
+  /** The copy's key, like a user's id: letters, digits, dots, dashes and underscores */
+  key: string;
+}
+
+export interface StartCopyInput {
+  service_id: string;
+  /** The copy's key, like a user's id: letters, digits, dots, dashes and underscores */
+  key: string;
+}
+
+export interface StopCopyInput {
+  service_id: string;
+  /** The copy's key, like a user's id: letters, digits, dots, dashes and underscores */
+  key: string;
+}
+
+export interface DeleteCopyInput {
+  service_id: string;
+  /** The copy's key, like a user's id: letters, digits, dots, dashes and underscores */
+  key: string;
+}
+
 export interface DeleteServiceInput {
   service_id: string;
 }
@@ -803,7 +860,7 @@ export interface AddNotificationChannelInput {
   kind: "slack" | "discord" | "webhook" | "email";
   /** The webhook URL, or the email address */
   target: string;
-  events: Array<"deploy_failed" | "deploy_live" | "agent_change" | "server_offline" | "backup_failed" | "spend_capped" | "credit_used" | "volume_full" | "volume_grew" | "memory_pressure" | "app_crashed" | "alert_firing" | "alert_resolved" | "service_moved" | "log_drain_failed">;
+  events: Array<"deploy_failed" | "deploy_live" | "agent_change" | "server_offline" | "backup_failed" | "spend_capped" | "credit_used" | "volume_full" | "volume_grew" | "memory_pressure" | "app_crashed" | "alert_firing" | "alert_resolved" | "service_moved" | "copies_limit" | "log_drain_failed">;
   name?: string;
 }
 

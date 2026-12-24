@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Alf API",
-  "version": "1.0.0+d66b20af195286",
+  "version": "1.0.0+7c4dfafa0003c7",
   "description": "The REST API behind the Alf dashboard: everything the dashboard does, it does through these endpoints.\n\n## Getting a token\n\nMake one in the dashboard under **Settings → Tokens** and send it with every request:\n\n```bash\ncurl -s https://api.runalf.com/api/v1/token -H \"authorization: Bearer $ALF_TOKEN\"\n```\n\nIt works on the endpoints that say so here, for as long as you gave it. The rest (accounts, members, billing, other tokens) take a person: `POST /api/v1/auth/login` gives an access token valid for 15 minutes, and `POST /api/v1/auth/refresh` trades the refresh token for a new pair. In this page, set either under **Authentication** to try endpoints out.\n\n## Good to know\n\n- **Ids** look like `svc_…`, `prj_…`, `env_…` (an environment), `srv_…`: the prefix says what it is.\n- **Errors** are JSON: `{ \"error\": { \"code\", \"message\", \"details\" } }`, with the usual status codes (401 no or expired token, 403 not allowed, 404 not there or not yours, 409 conflict, 422 the request is wrong, and says how).\n- **Lists** come as `{ \"data\": [...] }`.\n- **Secrets** are write-only: their values never come back.\n\n## Coding agents\n\nAgents (Claude Code, Codex, …) have the MCP endpoint at `https://api.runalf.com/mcp` instead, with a token or by signing in. See [the agent docs](https://runalf.com/docs/agents).\n\nThis reference is generated from the API's own router and validation schemas, so it describes what's deployed. The same document as JSON: [/openapi.json](https://api.runalf.com/openapi.json). For a program that uses a token, [/openapi-token.json](https://api.runalf.com/openapi-token.json) has only the endpoints one works on: generate a client from that."
  },
  "servers": [
@@ -3465,6 +3465,15 @@
       "schema": {
        "type": "integer",
        "minimum": 1
+      }
+     },
+     {
+      "name": "copy",
+      "in": "query",
+      "required": false,
+      "description": "Of a service with copies: only this one's, by its key. Without it every copy's, each line starting with `[key]`. They are read from what's kept, so a stopped copy's are there too, a few seconds behind.",
+      "schema": {
+       "type": "string"
       }
      }
     ],
@@ -8385,6 +8394,754 @@
     ]
    }
   },
+  "/api/v1/services/{service_id}/copies": {
+   "get": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "A service's copies",
+    "description": "For a service made with `copies: \"by_key\"`: its copies by key, and how many there are and run now (`counts`). `awake` ones run, `asleep` ones are paused and on in about 0.1 s, `rest` ones hold nothing but their volume and take seconds to start; `failing` are those whose last start failed, with why in `error`.\n\nWorks with a token.",
+    "operationId": "listCopies",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "description": "Only `awake`, `asleep`, `rest` or `failing` ones",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "prefix",
+      "in": "query",
+      "required": false,
+      "description": "Only keys that start with this",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "How many",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 500,
+       "default": 50
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ListCopiesResult"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The request is wrong; `details` says which fields.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/v1/services/{service_id}/copies/{key}": {
+   "get": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "A copy",
+    "description": "Works with a token.",
+    "operationId": "getCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Copy"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "Make a copy, or get the one there is",
+    "description": "Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. 409 when there are as many as `max_copies` allows.\n\nWorks with a token that may deploy.",
+    "operationId": "putCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Copy"
+        }
+       }
+      }
+     },
+     "201": {
+      "description": "Created.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Copy"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "Delete a copy",
+    "description": "With its volume and its backups, at once and for good.\n\nWorks with a token that may delete.",
+    "operationId": "deleteCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done. Nothing to return."
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/v1/services/{service_id}/copies/{key}/start": {
+   "post": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "Start a copy before anyone visits",
+    "description": "Answers once it runs. 429 when as many are awake as `max_awake` allows; 503 with why when it didn't start.\n\nWorks with a token that may deploy.",
+    "operationId": "startCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Copy"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/v1/services/{service_id}/copies/{key}/stop": {
+   "post": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "Stop a copy",
+    "description": "It keeps its volume, and starts again with its next request.\n\nWorks with a token that may deploy.",
+    "operationId": "stopCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Copy"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/v1/services/{service_id}/copies/{key}/backup": {
+   "post": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "Back up a copy's volume now",
+    "description": "Copies that were used are backed up once a day anyway. `last_backup_at` says when it's done.\n\nWorks with a token that may deploy.",
+    "operationId": "backUpCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "description": "Taken on: it goes on in the background.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Copy"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/v1/services/{service_id}/copies/{key}/link": {
+   "post": {
+    "tags": [
+     "Services"
+    ],
+    "summary": "A link that opens a copy in a browser",
+    "description": "For a public service: each copy has an address of its own (`url`), which opens with a link. Your backend signs its user in, asks for a link and sends the browser there. The link works for `expires_in_s` seconds (60) and lets that browser in for `open_s` (12 hours); `path` is where in the app it leads, and `embed` is for showing it in a frame of your own page. Anyone with the link gets in, so don't store it.\n\nWorks with a token that may deploy.",
+    "operationId": "linkCopy",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LinkCopyRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkCopyResult"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The request is wrong; `details` says which fields.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/v1/projects/{project_id}/environments": {
    "post": {
     "tags": [
@@ -9194,6 +9951,15 @@
       "schema": {
        "type": "integer",
        "minimum": 1
+      }
+     },
+     {
+      "name": "copy",
+      "in": "query",
+      "required": false,
+      "description": "Only what this copy wrote, by its key (a service with copies)",
+      "schema": {
+       "type": "string"
       }
      }
     ],
@@ -14416,6 +15182,166 @@
      "cpu_percent"
     ]
    },
+   "Copy": {
+    "type": "object",
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "url": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Its own address, when its service is public (null otherwise). It opens with a link (POST …/link), unless the service's access is \"public\"."
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "starting",
+       "asleep",
+       "rest",
+       "awake"
+      ],
+      "description": "awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds."
+     },
+     "server_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "deployment_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "last_used_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "awake_since": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "error": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Why its last start failed, and how many in a row did."
+     },
+     "failures": {
+      "type": "number",
+      "format": "double"
+     },
+     "memory_bytes": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "format": "int64"
+     },
+     "disk_bytes": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "format": "int64"
+     },
+     "last_backup_at": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "restored_from": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The backup its volume was last made from, after its server was lost or it moved."
+     }
+    },
+    "required": [
+     "key",
+     "id",
+     "url",
+     "state",
+     "server_id",
+     "deployment_id",
+     "created_at",
+     "last_used_at",
+     "awake_since",
+     "error",
+     "failures",
+     "memory_bytes",
+     "disk_bytes",
+     "last_backup_at",
+     "restored_from"
+    ]
+   },
+   "CopyCounts": {
+    "type": "object",
+    "properties": {
+     "max": {
+      "type": "number",
+      "format": "double"
+     },
+     "max_awake": {
+      "type": "number",
+      "format": "double"
+     },
+     "made": {
+      "type": "number",
+      "format": "double"
+     },
+     "awake": {
+      "type": "number",
+      "format": "double"
+     },
+     "asleep": {
+      "type": "number",
+      "format": "double"
+     },
+     "failing": {
+      "type": "number",
+      "format": "double"
+     },
+     "stored": {
+      "type": "number",
+      "format": "double"
+     },
+     "disk_bytes": {
+      "type": "integer",
+      "format": "int64"
+     }
+    },
+    "required": [
+     "max",
+     "max_awake",
+     "made",
+     "awake",
+     "asleep",
+     "failing",
+     "stored",
+     "disk_bytes"
+    ]
+   },
    "Crash": {
     "type": "object",
     "properties": {
@@ -15041,6 +15967,24 @@
       "minimum": 0,
       "maximum": 604800
      },
+     "stop_after_s": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 60,
+      "maximum": 2592000
+     },
+     "max_copies": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+     },
+     "max_awake": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+     },
      "always_on": {
       "type": "boolean"
      },
@@ -15104,8 +16048,7 @@
       "maxItems": 20
      },
      "public": {
-      "type": "boolean",
-      "default": true
+      "type": "boolean"
      },
      "max_replicas": {
       "type": "integer",
@@ -15483,6 +16426,9 @@
        "maxLength": 32768
       },
       "default": {}
+     },
+     "copies": {
+      "const": "by_key"
      },
      "volumes": {
       "type": "array",
@@ -16824,6 +17770,10 @@
      },
      "server_id": {
       "type": "string"
+     },
+     "copy": {
+      "type": "string",
+      "maxLength": 128
      }
     },
     "required": [
@@ -18792,6 +19742,44 @@
      "service_id"
     ]
    },
+   "LinkCopyRequest": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "expires_in_s": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 86400
+     },
+     "open_s": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 2592000
+     },
+     "embed": {
+      "type": "boolean"
+     }
+    }
+   },
+   "LinkCopyResult": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time"
+     }
+    },
+    "required": [
+     "url",
+     "expires_at"
+    ]
+   },
    "ListAlertsResult": {
     "type": "object",
     "properties": {
@@ -19069,6 +20057,31 @@
     "required": [
      "connections",
      "cursor"
+    ]
+   },
+   "ListCopiesResult": {
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Copy"
+      }
+     },
+     "next_cursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "counts": {
+      "$ref": "#/components/schemas/CopyCounts"
+     }
+    },
+    "required": [
+     "data",
+     "next_cursor",
+     "counts"
     ]
    },
    "ListCrashesResult": {
@@ -21781,6 +22794,9 @@
         "container": {
          "type": "number",
          "format": "double"
+        },
+        "copy": {
+         "type": "string"
         }
        },
        "required": [
@@ -21839,6 +22855,9 @@
         "container": {
          "type": "number",
          "format": "double"
+        },
+        "copy": {
+         "type": "string"
         }
        },
        "required": [
@@ -21974,6 +22993,62 @@
      "sleep_after_s": {
       "type": "integer",
       "format": "int64"
+     },
+     "stop_after_s": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "format": "int64",
+      "description": "Seconds asleep before its container is stopped, to hold no memory; null: it stays paused."
+     },
+     "copies": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "by": {
+        "type": "string",
+        "enum": [
+         "key"
+        ]
+       },
+       "max": {
+        "type": "number",
+        "format": "double"
+       },
+       "max_awake": {
+        "type": "number",
+        "format": "double"
+       },
+       "made": {
+        "type": "number",
+        "format": "double"
+       },
+       "awake": {
+        "type": "number",
+        "format": "double"
+       },
+       "asleep": {
+        "type": "number",
+        "format": "double"
+       },
+       "failing": {
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "required": [
+       "by",
+       "max",
+       "max_awake",
+       "made",
+       "awake",
+       "asleep",
+       "failing"
+      ],
+      "description": "A container for each key (docs/copies.md): how many copies may exist and be awake at once, and how many there are, are awake, are paused and failed to start, as last counted; null: it hasn't got copies."
      },
      "stopped": {
       "type": "boolean",
@@ -23072,6 +24147,8 @@
     },
     "required": [
      "sleep_after_s",
+     "stop_after_s",
+     "copies",
      "stopped",
      "stopped_at",
      "restarting",
@@ -24797,6 +25874,24 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 604800
+     },
+     "stop_after_s": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 60,
+      "maximum": 2592000
+     },
+     "max_copies": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+     },
+     "max_awake": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
      },
      "always_on": {
       "type": "boolean"

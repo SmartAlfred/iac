@@ -39,6 +39,21 @@ test("an endpoint gets its path, query, body and token", async () => {
   assert.deepEqual([sent[1].method, sent[1].url, sent[1].body], ["GET", "https://api.test/api/v1/services/svc_1/deployments?limit=5", undefined]);
 });
 
+test("a copy is reached by its service and key", async () => {
+  const { alf, sent } = client(json({ key: "anna" }));
+  await alf.putCopy("svc_1", "anna");
+  await alf.listCopies("svc_1", { prefix: "team.", limit: 2 });
+  await alf.linkCopy("svc_1", "anna", { path: "/", embed: true });
+  assert.deepEqual(sent.map((r) => [r.method, r.url.replace("https://api.test/api/v1/services/svc_1/copies", ""), r.body]), [
+    ["PUT", "/anna", undefined],
+    ["GET", "?prefix=team.&limit=2", undefined],
+    ["POST", "/anna/link", { path: "/", embed: true }],
+  ]);
+  // Without a key it would be the whole list's address.
+  for (const key of ["", "..", undefined]) assert.throws(() => alf.deleteCopy("svc_1", key), AlfError);
+  assert.equal(sent.length, 3);
+});
+
 test("an id that would make another path is refused", () => {
   const { alf, sent } = client(json({}));
   for (const id of ["", ".", "..", "echo hello", undefined]) assert.throws(() => alf.deleteProject(id), AlfError);
@@ -59,6 +74,7 @@ test("logs stay text, also when a line is JSON", async () => {
 
 test("204 is undefined and alf.toml is text", async () => {
   assert.equal(await client(new Response(null, { status: 204 })).alf.deleteService("svc_1"), undefined);
+  assert.equal(await client(new Response("", { headers: { "content-type": "text/plain" } })).alf.getLogs("svc_1"), "");
   assert.equal(await client(new Response("a = 1", { headers: { "content-type": "application/toml" } })).alf.getProjectFile("prj_1"), "a = 1");
 });
 

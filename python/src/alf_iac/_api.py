@@ -129,6 +129,9 @@ class Api:
         port: int | None | Unset = UNSET,
         env: dict[str, str] | Unset = UNSET,
         sleep_after_s: int | Unset = UNSET,
+        stop_after_s: int | None | Unset = UNSET,
+        max_copies: int | Unset = UNSET,
+        max_awake: int | Unset = UNSET,
         always_on: bool | Unset = UNSET,
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
         memory_mb: int | None | Unset = UNSET,
@@ -159,6 +162,7 @@ class Api:
         private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         rate_limits: Any | Unset = UNSET,
         secrets: dict[str, str] | Unset = UNSET,
+        copies: Literal["by_key"] | Unset = UNSET,
         volumes: list[t.CreateServiceRequestVolumesItem] | Unset = UNSET,
     ) -> t.Service:
         """Create a service
@@ -170,7 +174,7 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "env": env, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits, "secrets": secrets, "volumes": volumes}
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "env": env, "sleep_after_s": sleep_after_s, "stop_after_s": stop_after_s, "max_copies": max_copies, "max_awake": max_awake, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits, "secrets": secrets, "copies": copies, "volumes": volumes}
         return self._transport.request("POST", f"/api/v1/projects/{_seg(project_id, 'project_id')}/services", body=_body)
 
     def get_service(
@@ -197,6 +201,9 @@ class Api:
         build_context: str | Unset = UNSET,
         port: int | None | Unset = UNSET,
         sleep_after_s: int | Unset = UNSET,
+        stop_after_s: int | None | Unset = UNSET,
+        max_copies: int | Unset = UNSET,
+        max_awake: int | Unset = UNSET,
         always_on: bool | Unset = UNSET,
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
         memory_mb: int | None | Unset = UNSET,
@@ -236,7 +243,7 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits}
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "stop_after_s": stop_after_s, "max_copies": max_copies, "max_awake": max_awake, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits}
         return self._transport.request("PATCH", f"/api/v1/services/{_seg(service_id, 'service_id')}", body=_body)
 
     def delete_service(
@@ -613,6 +620,7 @@ class Api:
         tail: int | Unset = UNSET,
         server: str | Unset = UNSET,
         container: int | Unset = UNSET,
+        copy: str | Unset = UNSET,
     ) -> str:
         """Read a service's logs
 
@@ -624,8 +632,9 @@ class Api:
             tail: How many lines from the end
             server: The server to read from, when it runs on several.
             container: Which of its containers there: 1 its own (the default), 2 and up one added under load (`instances[].containers`).
+            copy: Of a service with copies: only this one's, by its key. Without it every copy's, each line starting with `[key]`. They are read from what's kept, so a stopped copy's are there too, a few seconds behind.
         """
-        _query = {"tail": tail, "server": server, "container": container}
+        _query = {"tail": tail, "server": server, "container": container, "copy": copy}
         return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/logs", query=_query)
 
     def get_service_metrics(
@@ -1443,6 +1452,7 @@ class Api:
         user: str | Unset = UNSET,
         env: dict[str, str] | Unset = UNSET,
         server_id: str | Unset = UNSET,
+        copy: str | Unset = UNSET,
     ) -> t.ExecResult:
         """Run a command in a service or a computer
 
@@ -1450,8 +1460,127 @@ class Api:
 
         Works with a token that may run commands.
         """
-        _body = {"command": command, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env, "server_id": server_id}
+        _body = {"command": command, "live": live, "timeout_s": timeout_s, "workdir": workdir, "user": user, "env": env, "server_id": server_id, "copy": copy}
         return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/exec", body=_body)
+
+    def list_copies(
+        self,
+        service_id: str,
+        *,
+        state: str | Unset = UNSET,
+        prefix: str | Unset = UNSET,
+        limit: int | Unset = UNSET,
+        cursor: str | Unset = UNSET,
+    ) -> t.ListCopiesResult:
+        """A service's copies
+
+        For a service made with `copies: "by_key"`: its copies by key, and how many there are and run now (`counts`). `awake` ones run, `asleep` ones are paused and on in about 0.1 s, `rest` ones hold nothing but their volume and take seconds to start; `failing` are those whose last start failed, with why in `error`.
+
+        Works with a token.
+
+        Args:
+            state: Only `awake`, `asleep`, `rest` or `failing` ones
+            prefix: Only keys that start with this
+            limit: How many
+            cursor: Where the previous page left off: its `next_cursor`, as given. The answer's `next_cursor` is null when there's nothing more
+        """
+        _query = {"state": state, "prefix": prefix, "limit": limit, "cursor": cursor}
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies", query=_query)
+
+    def get_copy(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.Copy:
+        """A copy
+
+        Works with a token.
+        """
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}")
+
+    def put_copy(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.Copy:
+        """Make a copy, or get the one there is
+
+        Safe to repeat. The key is yours to choose, such as a user's id: 1 to 128 letters, digits, dots, dashes and underscores. It shows in logs, so not an email address. Nothing runs yet: a copy starts with its first request, which one of the project's services sends to the service's name with the header `Alf-Copy: <key>`. 409 when there are as many as `max_copies` allows.
+
+        Works with a token that may deploy.
+        """
+        return self._transport.request("PUT", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}")
+
+    def delete_copy(
+        self,
+        service_id: str,
+        key: str,
+    ) -> None:
+        """Delete a copy
+
+        With its volume and its backups, at once and for good.
+
+        Works with a token that may delete.
+        """
+        return self._transport.request("DELETE", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}")
+
+    def start_copy(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.Copy:
+        """Start a copy before anyone visits
+
+        Answers once it runs. 429 when as many are awake as `max_awake` allows; 503 with why when it didn't start.
+
+        Works with a token that may deploy.
+        """
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/start")
+
+    def stop_copy(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.Copy:
+        """Stop a copy
+
+        It keeps its volume, and starts again with its next request.
+
+        Works with a token that may deploy.
+        """
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/stop")
+
+    def back_up_copy(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.Copy:
+        """Back up a copy's volume now
+
+        Copies that were used are backed up once a day anyway. `last_backup_at` says when it's done.
+
+        Works with a token that may deploy.
+        """
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/backup")
+
+    def link_copy(
+        self,
+        service_id: str,
+        key: str,
+        *,
+        path: str | Unset = UNSET,
+        expires_in_s: int | Unset = UNSET,
+        open_s: int | Unset = UNSET,
+        embed: bool | Unset = UNSET,
+    ) -> t.LinkCopyResult:
+        """A link that opens a copy in a browser
+
+        For a public service: each copy has an address of its own (`url`), which opens with a link. Your backend signs its user in, asks for a link and sends the browser there. The link works for `expires_in_s` seconds (60) and lets that browser in for `open_s` (12 hours); `path` is where in the app it leads, and `embed` is for showing it in a frame of your own page. Anyone with the link gets in, so don't store it.
+
+        Works with a token that may deploy.
+        """
+        _body = {"path": path, "expires_in_s": expires_in_s, "open_s": open_s, "embed": embed}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/link", body=_body)
 
     def list_environments(
         self,
@@ -1582,6 +1711,7 @@ class Api:
         limit: int | Unset = UNSET,
         server_id: str | Unset = UNSET,
         container: int | Unset = UNSET,
+        copy: str | Unset = UNSET,
     ) -> t.SearchServiceLogsResult:
         """Search what a service wrote
 
@@ -1600,8 +1730,9 @@ class Api:
             limit: How many lines, the newest that match
             server_id: Only this server's
             container: With `server_id`: only this container there (1 its own, 2 and up added under load)
+            copy: Only what this copy wrote, by its key (a service with copies)
         """
-        _query = {"q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "errors": errors, "limit": limit, "server_id": server_id, "container": container}
+        _query = {"q": q, "where": where, "before": before, "from": from_, "to": to, "stderr_only": stderr_only, "errors": errors, "limit": limit, "server_id": server_id, "container": container, "copy": copy}
         return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/logs/search", query=_query)
 
     def search_project_logs(

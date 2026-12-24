@@ -347,6 +347,31 @@ export class Tools {
     return this.transport.tool("start_service", { ...input }, {}, options);
   }
 
+  /** The copies of a service that has one container per key (copies = by_key): each key with its state (awake, starting, asleep: on in about 0.1 s, rest: stopped, on in seconds), when it was last used, why its last start failed (error), and what it holds in memory and on disk; and how many there are of each (counts). Pages of up to 200, by key: go on with after = next. */
+  listCopies<R = any>(input: I.ListCopiesInput, options?: RequestOptions): Promise<R> {
+    return this.transport.tool("list_copies", { ...input }, { readOnly: true }, options);
+  }
+
+  /** Makes the copy for a key, or returns the one there is. Nothing runs, and nothing is billed, until it's first called (Alf-Copy header) or started (start_copy). An app makes its own copies with PUT /services/{service_id}/copies/{key} and an API token; use this to try one out. */
+  createCopy<R = any>(input: I.CreateCopyInput, options?: RequestOptions): Promise<R> {
+    return this.transport.tool("create_copy", { ...input }, {}, options);
+  }
+
+  /** Wakes or starts one copy without a request, so the first one needn't wait. If it can't start, the error says why; search_logs with copy shows what it wrote. */
+  startCopy<R = any>(input: I.StartCopyInput, options?: RequestOptions): Promise<R> {
+    return this.transport.tool("start_copy", { ...input }, {}, options);
+  }
+
+  /** Stops one copy's container. Its volume stays, and the next request for it starts it again. */
+  stopCopy<R = any>(input: I.StopCopyInput, options?: RequestOptions): Promise<R> {
+    return this.transport.tool("stop_copy", { ...input }, {}, options);
+  }
+
+  /** Deletes one copy for good, WITH ITS VOLUME and backups. Can't be undone. Only for tokens that may delete (whoami says), and only what the user asked to have deleted. */
+  deleteCopy<R = any>(input: I.DeleteCopyInput, options?: RequestOptions): Promise<R> {
+    return this.transport.tool("delete_copy", { ...input }, {}, options);
+  }
+
   /** Deletes a service for good: its containers, its address and custom domains, its public ports, its deployments and its volumes, WITH THEIR DATA and snapshots. It all goes at once and can't be undone. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, tell the user first: its snapshots go with it, so they have to download one to keep it. */
   deleteService<R = any>(input: I.DeleteServiceInput, options?: RequestOptions): Promise<R> {
     return this.transport.tool("delete_service", { ...input }, {}, options);
