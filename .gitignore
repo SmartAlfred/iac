@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tgz
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.env
+.DS_Store

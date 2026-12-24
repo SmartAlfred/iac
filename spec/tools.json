@@ -1,0 +1,4526 @@
+[
+ {
+  "name": "whoami",
+  "title": "Who am I",
+  "description": "The organization this token works in, what it may do (read, or deploy), and whether it is limited to one project. Call this first.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Who am I",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_projects",
+  "title": "List projects",
+  "description": "The organization's projects (a project groups the services of one app, which reach each other by name on a private network), each with its environments. An environment (staging) is a copy inside a project, not a project: its environment_id goes where a tool takes project_id, to work there instead of in production.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List projects",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_services",
+  "title": "List services",
+  "description": "The services of a project with their state (running, asleep, deploying, failed, …), public URL and current deployment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List services",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_service",
+  "title": "Get a service",
+  "description": "Everything about one service: source, port, command, variables (secret names only, never values), volumes, scaling, where it runs, custom domains and staged changes. With diagnose true, also what's wrong with it (diagnosis): a failed newest deploy with its hint, running out of memory, a full or stuck volume, its error rate and slowness over the last hour, slow wakes, domains that don't work, changes waiting for a deploy — each a problem or a warning with what to do next. Start there when something is wrong.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "diagnose": {
+     "description": "Also say what's wrong with it, and what to do",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get a service",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_deployments",
+  "title": "List deployments",
+  "description": "A service's recent deployments, newest first: status (queued, building, built, live, failed, superseded), commit or image, and error.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 30
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List deployments",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_code",
+  "title": "Get a service's code",
+  "description": "The code that was sent to Alf for a service (alf up, push_code or upload_code): the version that runs now, or deployment_id's. Without paths: which version it is, every file in it (path, size; links with their target) and the versions whose code is kept (the one that runs and the newest three pushes). With paths (up to 50): those files' contents, text as it is and anything else as base64, up to 256 KB a file and 2 MB a call. It's what the builds could see: no .git history, and nothing git ignores (so normally no .env or node_modules). To get all of it onto a machine at once, `alf pull <service>` there downloads it whole. A service run from an image or built from a GitHub repository has none here.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "deployment_id": {
+     "description": "A version other than the one that runs now (list_deployments, or versions here)",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "paths": {
+     "description": "Files to read, as the list gives their paths",
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+     }
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get a service's code",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_deployment",
+  "title": "Get a deployment",
+  "description": "One deployment's status and the end of its build log, right now (wait_for_deployment waits for it to finish). On failed, failure says what kind of failure it was (the app exited, nothing on the port, the health check) with the container's last output. config says what happened to staged variables; candidate is set for a version held beside the live one.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deployment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "log_lines": {
+     "description": "Build log lines from the end (default 80)",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 500
+    }
+   },
+   "required": [
+    "deployment_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get a deployment",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "wait_for_deployment",
+  "title": "Wait for a deployment",
+  "description": "Waits until a deployment is live or failed (or replaced by a newer one), or, for a candidate, until it's ready to test and promote; up to timeout_s seconds (default 50). Returns it with the end of its build log; on failed, failure says what kind of failure and shows the container's last output. A first deploy that failed only because the app listens on another port gets that port and deploys again by itself: that deployment is followed and returned, with fixed_by_itself saying so. If done is false it's still building: call again. Use this instead of polling get_deployment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deployment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "timeout_s": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 55
+    },
+    "log_lines": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 500
+    }
+   },
+   "required": [
+    "deployment_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Wait for a deployment",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_logs",
+  "title": "Get container logs",
+  "description": "The running container's recent output (stdout and stderr), from the first server it runs on unless server_id is given. Under load a service runs more containers on a server: container (2 and up, as get_service's instances[].containers list them) reads one of those instead of its own.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "lines": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2000
+    },
+    "server_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "container": {
+     "description": "1 its own (default), 2 and up one added under load",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get container logs",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "search_logs",
+  "title": "Search what a service wrote",
+  "description": "Looks through what a service has written (7 days back on Hobby, 30 on Business: kept_days), not just what its container still holds — so a crash this morning, or what a replaced container said, is still there. `q` is text the line must contain; `where` also searches JSON lines by field: level:error status>=500 user.id:42 trace_id:* level!=debug (every term has to match). `from` and `to` are RFC 3339 times. Answers oldest first, as a log reads, the newest lines that match; with more: true, ask again with before = cursor for the ones before. Use get_logs for what it's saying right now, and this for what it said. errors: true answers instead with its errors since `from` (24 hours by default): each error once with its last stack trace (sample), how many times (count), and when first and last seen, the most recent first — the quickest way to find out why a service fails.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "q": {
+     "description": "Text the line must contain",
+     "type": "string",
+     "maxLength": 200
+    },
+    "where": {
+     "description": "Text and JSON fields: level:error status>=500 user.id:42 trace_id:* level!=debug",
+     "type": "string",
+     "maxLength": 500
+    },
+    "before": {
+     "description": "Lines before this only: the cursor of an answer with more: true",
+     "type": "string",
+     "maxLength": 40
+    },
+    "from": {
+     "description": "RFC 3339, e.g. 2026-10-11T14:00:00Z",
+     "type": "string",
+     "maxLength": 40
+    },
+    "to": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "stderr_only": {
+     "description": "Only what it wrote to stderr",
+     "type": "boolean"
+    },
+    "limit": {
+     "description": "Default 200",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    },
+    "server_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "container": {
+     "description": "With server_id: 1 its own container, 2 and up one added under load",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    },
+    "errors": {
+     "description": "Each error once, with its stack trace and how often, instead of lines",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Search what a service wrote",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "log_span",
+  "title": "How far back a service's log goes",
+  "description": "The oldest and newest lines kept for a service, and how many there are. Worth a look before searching a time that may not be kept any more.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "How far back a service's log goes",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_requests",
+  "title": "Get the requests a service answered",
+  "description": "The requests a service answered, oldest first: when (at, when it finished), method, path (without its query string), status, how long it took (ms) and the answer's size (bytes); from inside the project, which of its services asked (internal, from). Without since: the newest its servers hold right now (a few hundred). With since (RFC 3339): what's kept with its log, as long as its log is (kept_days); a busy service's are a sample, its errors first, and left_out says how many weren't kept. slowest: true answers instead by route (the method and the path with its ids as :id, like /users/:id/orders), slowest first: count, status_5xx, p50_ms, p95_ms and max_ms, from the newest 500 (with since, 1,000: more: true then says the stretch had more, so a later since narrows it). That's the way to find which endpoint is slow or failing; get_metrics has the service's totals. status (5xx, 4xx, error or 404), path (part of it) and from (internet, inside, or a service's name) narrow it down.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "slowest": {
+     "description": "By route, slowest first, instead of one by one",
+     "type": "boolean"
+    },
+    "since": {
+     "description": "RFC 3339, e.g. 2026-10-11T14:00:00Z: what's kept from then, not only the newest",
+     "type": "string",
+     "maxLength": 40
+    },
+    "until": {
+     "description": "With since: up to then",
+     "type": "string",
+     "maxLength": 40
+    },
+    "before": {
+     "description": "With since: the ones before this, the cursor of an answer with more: true",
+     "type": "string",
+     "maxLength": 40
+    },
+    "status": {
+     "description": "5xx, 4xx, error (4xx and 5xx) or a status like 404",
+     "type": "string",
+     "maxLength": 10
+    },
+    "path": {
+     "description": "Only paths with this in them",
+     "type": "string",
+     "maxLength": 500
+    },
+    "from": {
+     "description": "internet, inside (the project's own services), or one of them by name",
+     "type": "string",
+     "maxLength": 120
+    },
+    "limit": {
+     "description": "How many requests, default 50; with slowest, how many routes, default 20",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get the requests a service answered",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_project_metrics",
+  "title": "A project's services as they are now",
+  "description": "Each service of a project side by side, as it is now: its state, its newest reported minute (CPU and memory against their limits, its containers) and its last five minutes of requests (requests, requests_per_minute, status_5xx, and p95_ms, the slowest minute's). Servers report a minute once it's over, so it's a minute behind. The quickest look at which service is busy, failing or short of memory; get_metrics has one service over hours or days, and get_requests its paths.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "A project's services as they are now",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_metrics",
+  "title": "Get metrics",
+  "description": "A service's requests, error rate, response time (p95), wake-ups, data transfer and minutes above 90% of its memory limit (memory_near_minutes) over 1h, 6h, 24h or 7d. Set series to true for the per-bucket values. Requests are those that came in at its public address (and custom domains): calls from other services over the private network and Alf's own health checks (GET health_path every 15 s) aren't counted, though the app may log them. Memory is what the app holds in its container, against its limit (memory_limit_bytes). latest is the newest stretch it was awake, with its time; state says whether it's awake now. With server_id and container (as get_service's instances[].containers list them), one container's alone.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "range": {
+     "type": "string",
+     "enum": [
+      "1h",
+      "6h",
+      "24h",
+      "7d"
+     ]
+    },
+    "series": {
+     "type": "boolean"
+    },
+    "server_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "container": {
+     "description": "With server_id: 1 its own container, 2 and up one added under load",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get metrics",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_servers",
+  "title": "List servers",
+  "description": "Where the organization's services run or can run: Alf's servers by region, each with whether it takes new services right now and which of the organization's services run there. Services are kept to regions, never to a server: a service's `regions` say where it runs. The machines themselves are run by Alf.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List servers",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_project",
+  "title": "Create a project",
+  "description": "A new, empty project. Its services get addresses like {service}-{organization}.APP_DOMAIN.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Create a project",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_service",
+  "title": "Create a service",
+  "description": "Creates a service in a project, from a container image (source image: deployed at once), or built from code with its Dockerfile (source upload: it waits for the code; send it with upload_code, or skip this and use push_code, which creates services from the directory's docker-compose file or Dockerfile). Public services get an HTTPS address; private ones (databases, workers) are reachable only inside the project as name:port. kind site makes a static site: built the same way, but site_dir (a folder of the built image) is served from the edge and nothing runs; its variables go to the build as build args, its secrets nowhere (a service that runs gets those named like browser variables, NEXT_PUBLIC_… or VITE_…, at its build too). Returns the service; follow its deployment with get_deployment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "name": {
+     "type": "string",
+     "description": "Shown name; the address and the internal host name come from it"
+    },
+    "source": {
+     "description": "Default image",
+     "type": "string",
+     "enum": [
+      "image",
+      "upload"
+     ]
+    },
+    "image": {
+     "description": "For source image, e.g. nginx:1.27 or ghcr.io/acme/api:latest",
+     "type": "string"
+    },
+    "dockerfile": {
+     "description": "For source upload: its path in the pushed code, default Dockerfile",
+     "type": "string"
+    },
+    "build_context": {
+     "description": "Directory in the pushed code to build in, default its root",
+     "type": "string"
+    },
+    "port": {
+     "description": "Port the app listens on; omitted: the image's EXPOSE, else 8080. PORT is set in the environment",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "public": {
+     "description": "Default true; false for databases and internal services",
+     "type": "boolean"
+    },
+    "env": {
+     "description": "Variables (shown in the dashboard)",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "secrets": {
+     "description": "Secrets (passwords, keys): given to the container, never shown again",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "command": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "release_command": {
+     "description": "Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like \"npx prisma migrate deploy\". If it fails, the deploy fails and the running version stays. null removes it",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "volumes": {
+     "description": "Data that survives deploys; a service with a volume runs on one server",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "mount_path": {
+        "type": "string"
+       },
+       "size_gb": {
+        "description": "Its size in GB, billed whether it's full or not ($0.10 a GB a month). Default 1",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+       },
+       "grow_up_to_gb": {
+        "description": "Grow by itself as it fills, live, up to this many GB (billed by its size as it grows). Left out: it stays the size it was given",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4096
+       }
+      },
+      "required": [
+       "name",
+       "mount_path"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "instances": {
+     "description": "How many servers it runs on",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    },
+    "regions": {
+     "description": "The regions it may run in, as list_servers names them; its instances are spread over them. Left out or null: anywhere",
+     "anyOf": [
+      {
+       "maxItems": 20,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 120
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "region_instances": {
+     "description": "How many instances in each region, e.g. {\"Europe\": 2, \"US\": 1}: its regions become these and its instances their sum (at most as many in a region as it has servers). null: spread by themselves",
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "sleep_after_s": {
+     "description": "Seconds without requests before it sleeps; 0 never. Default 600 for a public service; a private one always runs unless given one (then calls from inside the project wake it)",
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "always_on": {
+     "type": "boolean"
+    },
+    "size": {
+     "description": "Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had",
+     "type": "string",
+     "enum": [
+      "xs",
+      "s",
+      "m",
+      "l",
+      "xl",
+      "2xl",
+      "3xl",
+      "4xl",
+      "5xl"
+     ]
+    },
+    "max_replicas": {
+     "description": "The most containers under load: any number, though one server runs at most 120 of them",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "min_replicas": {
+     "description": "The fewest containers each instance keeps running, however quiet it gets (at most max_replicas, and 120): it never sleeps with one, and each is billed while it runs. For traffic that comes in bursts. null: no minimum",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 120
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "target_rps": {
+     "description": "Requests per second per container before another starts",
+     "type": "number"
+    },
+    "health_path": {
+     "description": "A path that answers 2xx/3xx once the app is ready, like /health. A new version takes over only when it does; without one, its port opening is enough",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "zero_downtime": {
+     "description": "Default true: a new version starts beside the running one and takes over when ready. False stops the old one first (for apps that can't run twice at once)",
+     "type": "boolean"
+    },
+    "restart_policy": {
+     "description": "When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted)",
+     "type": "string",
+     "enum": [
+      "always",
+      "on-failure",
+      "never"
+     ]
+    },
+    "restart_max_retries": {
+     "description": "With on-failure: at most this many restarts in a row; null: no most",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "stop_grace_s": {
+     "description": "Seconds its app gets to shut down (SIGTERM, then SIGKILL) when stopped or replaced; null: 20",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 600
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "ready_timeout_s": {
+     "description": "Seconds a new version gets to become ready before its deploy fails; null: 180",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 10,
+       "maximum": 1800
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "kind": {
+     "description": "Default container. site: a static site, its site_dir served from the edge (HTML, CSS, JS, images), never run, never asleep; public, no volumes",
+     "type": "string",
+     "enum": [
+      "container",
+      "site"
+     ]
+    },
+    "site_dir": {
+     "description": "For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "site_spa": {
+     "description": "For a site: paths that aren't files get index.html (single-page apps)",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "project_id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Create a service",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_database",
+  "title": "Add a database to a project",
+  "description": "Adds Postgres, MySQL, Redis or MongoDB to a project, set up the way it should be: the official image, a generated password, a disk of its own, private, with a snapshot every day. It always runs unless given sleep_after_s: then it sleeps once no connection has sent anything for that long, and the next query wakes it in milliseconds. Its connection URL is its DATABASE_URL secret (REDIS_URL for Redis, MONGODB_URI for MongoDB); give it to an app with connect_database rather than copying it. Prefer this to create_service for a database.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "engine": {
+     "type": "string",
+     "enum": [
+      "postgres",
+      "mysql",
+      "redis",
+      "mongodb"
+     ]
+    },
+    "name": {
+     "description": "Shown name; default the engine's",
+     "type": "string",
+     "maxLength": 60
+    },
+    "slug": {
+     "description": "The name it's reached by in the project: its host, and what references say (${{db.DATABASE_URL}}). Default the engine's (postgres, then postgres-2)",
+     "type": "string",
+     "maxLength": 30,
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "regions": {
+     "description": "The region it runs in, as list_servers names them (its location). Left out: anywhere",
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 120
+     }
+    },
+    "size": {
+     "description": "Its size; default xs for Postgres and Redis, m for MySQL and MongoDB. Billed while awake: all month unless it sleeps",
+     "type": "string",
+     "enum": [
+      "xs",
+      "s",
+      "m",
+      "l",
+      "xl",
+      "2xl",
+      "3xl",
+      "4xl",
+      "5xl"
+     ]
+    },
+    "sleep_after_s": {
+     "description": "Seconds without a query before it sleeps (its apps' next one wakes it); left out: it always runs",
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "disk_gb": {
+     "description": "Its disk's size in GB; default 1 (2 for MySQL and MongoDB)",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4096
+    }
+   },
+   "required": [
+    "project_id",
+    "engine"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Add a database to a project",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "connect_database",
+  "title": "Connect an app to a database",
+  "description": "Gives a service the database's connection URL, as a reference that follows the database (DATABASE_URL = ${{postgres.DATABASE_URL}}; REDIS_URL for Redis, MONGODB_URI for MongoDB), and deploys it so it has it. Both must be in the same project.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "database_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The database's service id"
+    },
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The app that should use it"
+    }
+   },
+   "required": [
+    "database_id",
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Connect an app to a database",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_buckets",
+  "title": "List a project's buckets",
+  "description": "A project's buckets: files kept outside any container, over S3 (uploads, exports, assets). Each with its S3 endpoint, its name over S3, its access key id and what it holds. The secret is never shown here; apps get it by reference (connect_bucket).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List a project's buckets",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_bucket",
+  "title": "Make a bucket",
+  "description": "Gives a project a bucket: S3-compatible storage for files an app keeps — what its users upload, exports, generated assets. Prefer it to a volume for those: a service with a volume runs on one server and can't scale out, a service that keeps its files in a bucket stays free to. Then connect_bucket gives an app S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY. Clients need path-style addressing (forcePathStyle: true in the AWS SDK) and region auto. The key's secret isn't returned here: apps read it by reference, and the user can see it in the dashboard when the bucket is made.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32,
+     "description": "What it's called in the project, and in references: uploads, exports, assets…"
+    }
+   },
+   "required": [
+    "project_id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Make a bucket",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "connect_bucket",
+  "title": "Connect an app to a bucket",
+  "description": "Gives a service of the bucket's project S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, as references that follow the bucket (S3_BUCKET = ${{uploads.S3_BUCKET}}), and deploys it so it has them. A new key reaches it with its next deploy. The app's S3 client needs path-style addressing and region auto.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "bucket_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The app that should use it"
+    }
+   },
+   "required": [
+    "bucket_id",
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Connect an app to a bucket",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "rotate_bucket_key",
+  "title": "Give a bucket a new key",
+  "description": "Replaces a bucket's key, e.g. when the old one may have leaked. The old one keeps working for a day, so connected apps carry on until they're deployed again (deploy them to give them the new key now). The new secret isn't returned here; apps read it by reference.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "bucket_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "bucket_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Give a bucket a new key",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_bucket",
+  "title": "Delete a bucket",
+  "description": "Deletes a bucket and EVERY FILE IN IT, for good: its keys stop at once and its objects are deleted in the background. It can't be undone. Only for tokens that may delete (whoami says), and only when the user asked for this bucket to go.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "bucket_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "bucket_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a bucket",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_service",
+  "title": "Change a service",
+  "description": "Changes a service's settings (any field of create_service except project, variables and secrets; use set_variables for those). A new image starts a deployment, and so does a change to the container itself (port, command, public); other settings apply right away, a new size too (live, nothing restarts).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "name": {
+     "type": "string"
+    },
+    "image": {
+     "type": "string"
+    },
+    "dockerfile": {
+     "type": "string"
+    },
+    "build_context": {
+     "type": "string"
+    },
+    "port": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "public": {
+     "type": "boolean"
+    },
+    "command": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "release_command": {
+     "description": "Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like \"npx prisma migrate deploy\". If it fails, the deploy fails and the running version stays. null removes it",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "instances": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    },
+    "regions": {
+     "description": "The regions it may run in, as list_servers names them; its instances are spread over them. Left out or null: anywhere. A service with a volume runs once, where its data is: one other region moves it there with its data (it's stopped once while its volumes are copied; get_service's move says how that goes)",
+     "anyOf": [
+      {
+       "maxItems": 20,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 120
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "region_instances": {
+     "description": "How many instances in each region, e.g. {\"Europe\": 2, \"US\": 1}: its regions become these and its instances their sum (at most as many in a region as it has servers). null: spread by themselves",
+     "anyOf": [
+      {
+       "type": "object",
+       "propertyNames": {
+        "type": "string",
+        "maxLength": 120
+       },
+       "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "sleep_after_s": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "always_on": {
+     "type": "boolean"
+    },
+    "size": {
+     "description": "Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had",
+     "type": "string",
+     "enum": [
+      "xs",
+      "s",
+      "m",
+      "l",
+      "xl",
+      "2xl",
+      "3xl",
+      "4xl",
+      "5xl"
+     ]
+    },
+    "max_replicas": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "min_replicas": {
+     "description": "The fewest containers each instance keeps running, however quiet it gets (at most max_replicas, and 120): it never sleeps with one, and each is billed while it runs. For traffic that comes in bursts. null: no minimum",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 120
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "target_rps": {
+     "type": "number"
+    },
+    "health_path": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "zero_downtime": {
+     "type": "boolean"
+    },
+    "build_target": {
+     "description": "Built from code: the Dockerfile stage to build (FROM … AS name); null: its last",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "restart_policy": {
+     "description": "When its app exits by itself: always (default) started again, with longer pauses while it keeps exiting; on-failure only after a non-zero exit; never (a one-off job: it stays down until deployed or restarted)",
+     "type": "string",
+     "enum": [
+      "always",
+      "on-failure",
+      "never"
+     ]
+    },
+    "restart_max_retries": {
+     "description": "With on-failure: at most this many restarts in a row; null: no most",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "stop_grace_s": {
+     "description": "Seconds its app gets to shut down (SIGTERM, then SIGKILL) when stopped or replaced; null: 20",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 600
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "ready_timeout_s": {
+     "description": "Seconds a new version gets to become ready before its deploy fails; null: 180",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 10,
+       "maximum": 1800
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "kind": {
+     "description": "Default container. site: a static site, its site_dir served from the edge (HTML, CSS, JS, images), never run, never asleep; public, no volumes",
+     "type": "string",
+     "enum": [
+      "container",
+      "site"
+     ]
+    },
+    "site_dir": {
+     "description": "For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "site_spa": {
+     "description": "For a site: paths that aren't files get index.html (single-page apps)",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change a service",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_rules",
+  "title": "Get a service's traffic rules",
+  "description": "A service's traffic rules, checked at the edge before anything of it, from the top: allow lets a request through and no rule below it is checked (limits included), block answers 403, limit counts the visitor against per_minute (past it, 429) and goes on. Each rule acts when its conditions hold (all, or with match any one of them); values within one condition are either-or, and each condition has a not_ twin. With version, to send to set_rules, warnings (the rules let nothing through), and hits: for each rule, how many requests it acted on in the last 24 hours and the addresses and countries it saw most (available false when counts aren't switched on).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get a service's traffic rules",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "set_rules",
+  "title": "Set a service's traffic rules",
+  "description": "Replaces a service's whole list of traffic rules (see get_rules for how they're checked); it applies within seconds and nothing is deployed. Pass the version get_rules gave: if someone saved in between, it's refused, so read again and redo the change. An empty list removes them all. To lock a path to one address: {\"action\":\"block\",\"paths\":[\"/admin\"],\"not_ips\":[\"203.0.113.7\"]}. To let only some countries in: an allow with countries, then {\"action\":\"block\"} last. A rule after an allow or block with no conditions is refused (it would never be checked). At most 50 rules, 10 of them limits. Try a list first with check_request.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "rules": {
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "action": {
+        "type": "string",
+        "enum": [
+         "allow",
+         "block",
+         "limit"
+        ],
+        "description": "allow: let through, and no rule below is checked; block: 403; limit: count the visitor (an IP; an IPv6 /64) and go on, 429 past per_minute"
+       },
+       "per_minute": {
+        "description": "With limit only: requests a minute per visitor, one of 10, 30, 60, 100, 300, 600, 1000, 3000, 6000, 10000",
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       "match": {
+        "description": "all (the default): every condition holds; any: one is enough",
+        "type": "string",
+        "enum": [
+         "all",
+         "any"
+        ]
+       },
+       "methods": {
+        "description": "Holds when the request's method is one of these: GET, POST…",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_methods": {
+        "description": "Holds when none of methods does: the request's method is one of these: GET, POST…",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "paths": {
+        "description": "Holds when the path is one of these or under it (/admin is /admin and /admin/users, not /administrator); with * it's a pattern over the whole path: *.php, /wp-*, /api/*/export",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_paths": {
+        "description": "Holds when none of paths does: the path is one of these or under it (/admin is /admin and /admin/users, not /administrator); with * it's a pattern over the whole path: *.php, /wp-*, /api/*/export",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "hosts": {
+        "description": "Holds when it came to one of these addresses: the service's own, one of its domains, its --next; *.example.com for all under one",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_hosts": {
+        "description": "Holds when none of hosts does: it came to one of these addresses: the service's own, one of its domains, its --next; *.example.com for all under one",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "ips": {
+        "description": "Holds when it comes from one of these addresses or ranges: 203.0.113.7, 10.0.0.0/8, 2001:db8::/32",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_ips": {
+        "description": "Holds when none of ips does: it comes from one of these addresses or ranges: 203.0.113.7, 10.0.0.0/8, 2001:db8::/32",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "countries": {
+        "description": "Holds when it comes from one of these countries, by two-letter code (T1 is Tor)",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_countries": {
+        "description": "Holds when none of countries does: it comes from one of these countries, by two-letter code (T1 is Tor)",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "asns": {
+        "description": "Holds when it comes from one of these networks, by AS number",
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "not_asns": {
+        "description": "Holds when none of asns does: it comes from one of these networks, by AS number",
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "user_agents": {
+        "description": "Holds when its User-Agent contains one of these, in any case",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_user_agents": {
+        "description": "Holds when none of user_agents does: its User-Agent contains one of these, in any case",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "note": {
+        "description": "A short label, shown beside the rule",
+        "type": "string",
+        "maxLength": 80
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false,
+      "description": "A traffic rule: what it does, and when (no conditions: every request)"
+     }
+    },
+    "version": {
+     "description": "From get_rules: refused if the rules changed since",
+     "type": "string",
+     "maxLength": 64
+    }
+   },
+   "required": [
+    "service_id",
+    "rules"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Set a service's traffic rules",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "check_request",
+  "title": "Try a request against traffic rules",
+  "description": "Which of a service's traffic rules decides a made-up request (allow or block, and the rule's number; null: none, so it's let through), the limits it would be counted against, and for each rule whether it held and which conditions didn't. Against the saved rules, or the rules given (a draft, before set_rules). Limits are taken as not reached. Changes nothing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "request": {
+     "type": "object",
+     "properties": {
+      "path": {
+       "description": "Default /",
+       "type": "string",
+       "maxLength": 2000
+      },
+      "method": {
+       "description": "Default GET",
+       "type": "string",
+       "maxLength": 10
+      },
+      "host": {
+       "description": "The address it comes to; default the service's own",
+       "type": "string",
+       "maxLength": 253
+      },
+      "ip": {
+       "type": "string",
+       "maxLength": 64
+      },
+      "country": {
+       "description": "Two-letter code",
+       "type": "string",
+       "maxLength": 2
+      },
+      "asn": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "user_agent": {
+       "type": "string",
+       "maxLength": 500
+      }
+     },
+     "additionalProperties": false
+    },
+    "rules": {
+     "description": "Rules to try instead of the saved ones",
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "action": {
+        "type": "string",
+        "enum": [
+         "allow",
+         "block",
+         "limit"
+        ],
+        "description": "allow: let through, and no rule below is checked; block: 403; limit: count the visitor (an IP; an IPv6 /64) and go on, 429 past per_minute"
+       },
+       "per_minute": {
+        "description": "With limit only: requests a minute per visitor, one of 10, 30, 60, 100, 300, 600, 1000, 3000, 6000, 10000",
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       "match": {
+        "description": "all (the default): every condition holds; any: one is enough",
+        "type": "string",
+        "enum": [
+         "all",
+         "any"
+        ]
+       },
+       "methods": {
+        "description": "Holds when the request's method is one of these: GET, POST…",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_methods": {
+        "description": "Holds when none of methods does: the request's method is one of these: GET, POST…",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "paths": {
+        "description": "Holds when the path is one of these or under it (/admin is /admin and /admin/users, not /administrator); with * it's a pattern over the whole path: *.php, /wp-*, /api/*/export",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_paths": {
+        "description": "Holds when none of paths does: the path is one of these or under it (/admin is /admin and /admin/users, not /administrator); with * it's a pattern over the whole path: *.php, /wp-*, /api/*/export",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "hosts": {
+        "description": "Holds when it came to one of these addresses: the service's own, one of its domains, its --next; *.example.com for all under one",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_hosts": {
+        "description": "Holds when none of hosts does: it came to one of these addresses: the service's own, one of its domains, its --next; *.example.com for all under one",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "ips": {
+        "description": "Holds when it comes from one of these addresses or ranges: 203.0.113.7, 10.0.0.0/8, 2001:db8::/32",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_ips": {
+        "description": "Holds when none of ips does: it comes from one of these addresses or ranges: 203.0.113.7, 10.0.0.0/8, 2001:db8::/32",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "countries": {
+        "description": "Holds when it comes from one of these countries, by two-letter code (T1 is Tor)",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_countries": {
+        "description": "Holds when none of countries does: it comes from one of these countries, by two-letter code (T1 is Tor)",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "asns": {
+        "description": "Holds when it comes from one of these networks, by AS number",
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "not_asns": {
+        "description": "Holds when none of asns does: it comes from one of these networks, by AS number",
+        "type": "array",
+        "items": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        }
+       },
+       "user_agents": {
+        "description": "Holds when its User-Agent contains one of these, in any case",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "not_user_agents": {
+        "description": "Holds when none of user_agents does: its User-Agent contains one of these, in any case",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "note": {
+        "description": "A short label, shown beside the rule",
+        "type": "string",
+        "maxLength": 80
+       }
+      },
+      "required": [
+       "action"
+      ],
+      "additionalProperties": false,
+      "description": "A traffic rule: what it does, and when (no conditions: every request)"
+     }
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Try a request against traffic rules",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "set_variables",
+  "title": "Set variables and secrets",
+  "description": "Adds, changes or removes a service's variables and secrets (only the ones named; the rest stay). With deploy true (the default) the changes go live at once with the current image or commit; with false they wait, staged, for the next deploy.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "set": {
+     "description": "Variables to add or change",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "unset": {
+     "description": "Variables to remove",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "set_secrets": {
+     "description": "Secrets to add or change (values are never shown again)",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "unset_secrets": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "deploy": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Set variables and secrets",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "deploy",
+  "title": "Deploy",
+  "description": "Deploys a service now: image services pull their image again; services built from code build the code pushed last (to deploy new code, use upload_code or push_code). Staged variable and secret changes go live with it unless keep_staged is true; the result's config says which happened. With candidate true the new version is started beside the live one (same network, same config) and held: test it at its own address, then promote_candidate or discard_candidate. A static site's is built and held the same way, with nothing running. Returns the deployment; follow it with wait_for_deployment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "keep_staged": {
+     "description": "Leave staged variable/secret changes staged instead of deploying them",
+     "type": "boolean"
+    },
+    "candidate": {
+     "description": "Hold the new version beside the live one until it's promoted (static sites, and public services without a volume). The very first version of a service goes live: there's nothing to hold it beside",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Deploy",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "restart_service",
+  "title": "Restart a service",
+  "description": "Fresh containers of the version that runs now, nothing else changed: its image pulled again by its tag, or its code built again, the way a deploy does it. Variable and secret changes waiting for a deploy stay waiting (deploy sends them out). For an app that's stuck, or holds something wrong in memory. Returns the deployment; follow it with wait_for_deployment. A computer is stopped and started instead: what runs in it stops, its disk is kept, and a stopped one is started.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A service's or a computer's id"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Restart a service",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "upload_code",
+  "title": "Deploy local code to a service",
+  "description": "Deploys code from the agent's working directory to one service, without committing or pushing it anywhere: returns a one-time link and a shell command to run in the directory. In a git repository it sends the repository's files with uncommitted changes, without ignored ones; the service's Dockerfile is built from them on the server. The command waits for the deployment and prints how it went (on failure: why, with the container's last output). Staged variable and secret changes go live with it unless keep_staged is true (staged_config in the result says what will happen). With candidate true the code is built and started beside the live version, in the project's real network with its real config, and held: test it at its candidate url, then promote_candidate or discard_candidate. A static site's is built and held the same way, with nothing running; visitors keep the live version until it's promoted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "keep_staged": {
+     "description": "Leave staged variable/secret changes staged instead of deploying them",
+     "type": "boolean"
+    },
+    "candidate": {
+     "description": "Hold the new version beside the live one until it's promoted (static sites, and public services without a volume). The very first version of a service goes live: there's nothing to hold it beside",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Deploy local code to a service",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "push_code",
+  "title": "Deploy the working directory to a project",
+  "description": "Deploys the agent's working directory to a project, creating what's missing: returns a one-time link and a shell command to run in the directory. With an alf.toml in the directory (the project as a file: get_project_file gives one for a project, the docs at /docs/alf-toml say what it holds), the command deploys the services it lists with the settings it gives them, and makes the databases, buckets and computers it names; settings it doesn't name stay, nothing is deleted, and secrets are never in it (\"generate\" or \"ask\"). Without one it looks for a docker-compose file (docker-compose.yml, compose.yaml, …) and deploys every service in it (build: ones are built from the code, image: ones are pulled, ports: make them public, volumes and environment come along); without that, a Dockerfile, deployed as one service (add --service <name> to the command to name it; the directory's name otherwise). Services that exist already get the new code; their settings stay as they are unless alf.toml says them. A setting changed in the dashboard since the file last set it is not put back, unless the file's value is new too: the plan says so (\"changed in the dashboard\"); tell the user, and add --config-wins only if they want the file's value back. The command prints the plan, uploads the code, waits and prints how each deployment went. Other options to add to the command: --compose <path>, --profile <names> (the compose file's profiles to deploy, comma-separated; services in other profiles are left out), --dockerfile <path>, --context <dir>, --no-config, --group <name>.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "keep_staged": {
+     "description": "Leave staged variable/secret changes staged instead of deploying them",
+     "type": "boolean"
+    },
+    "candidate": {
+     "description": "Hold new versions of existing services beside the live ones until promoted",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Deploy the working directory to a project",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_project_file",
+  "title": "Get a project as alf.toml",
+  "description": "A project written out as alf.toml: its services with every setting that isn't the default, their variables, volumes, scheduled commands and domains, and its databases, buckets and computers; secrets by name only. Save it in the code's directory as alf.toml, change it, and push_code deploys it (deploying it back unchanged changes nothing).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get a project as alf.toml",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "promote_candidate",
+  "title": "Promote a candidate",
+  "description": "Makes a healthy candidate (a version started with deploy, upload_code or push_code and candidate true) the live version: requests switch to it, open ones on the old version finish, the old one is removed. The staged config it ran with goes live too. Only when its candidate state is ready.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deployment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "deployment_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Promote a candidate",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "discard_candidate",
+  "title": "Discard a candidate",
+  "description": "Removes a candidate. The live version was never touched and keeps running.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "deployment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "deployment_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Discard a candidate",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "rollback",
+  "title": "Roll back",
+  "description": "Deploys an earlier version of a service again: by default the newest deployment before the current one that was live, or the deployment_id given. Same image or commit, today's variables and secrets. Returns the new deployment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "deployment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Roll back",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "open_session",
+  "title": "Open a session in a container",
+  "description": "Opens a container to work in and keeps it, so what one command does is still there for the next (install a tool, then use it). By default it's a fresh container of the service's image with its variables, secrets, volumes and project network; `live` works in the service's own running container instead. It closes itself after `idle_s` without a command (15 minutes by default). A fresh session's container is metered like any other container of that service. Needs a token that may run commands.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "live": {
+     "description": "Work in the service's own running container (it's held awake while the session lasts)",
+     "type": "boolean"
+    },
+    "idle_s": {
+     "description": "Default 900",
+     "type": "integer",
+     "minimum": 60,
+     "maximum": 7200
+    },
+    "server_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Open a session in a container",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "exec",
+  "title": "Run a command in a session",
+  "description": "Runs one command and waits for it. With `session_id` it runs in that session, so it sees what earlier commands left behind. Without one it runs in a container of its own (give `service_id`), which is thrown away afterwards (session_id null in the answer; open_session for one that stays). A string runs with sh -c; an array runs as it is. Returns the exit code, stdout and stderr; long output keeps its end. Needs a token that may run commands.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "command": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8000
+      },
+      {
+       "minItems": 1,
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 8000
+       }
+      }
+     ]
+    },
+    "session_id": {
+     "type": "string"
+    },
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "live": {
+     "description": "Without a session: work in the service's own running container",
+     "type": "boolean"
+    },
+    "timeout_s": {
+     "description": "Default 120",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 21600
+    },
+    "workdir": {
+     "type": "string",
+     "maxLength": 1024
+    },
+    "user": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "env": {
+     "description": "Extra variables for this command only",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "string",
+      "maxLength": 20000
+     }
+    }
+   },
+   "required": [
+    "command"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Run a command in a session",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "list_sessions",
+  "title": "Sessions open on a service",
+  "description": "The containers being worked in right now for a service, with when each was opened and last used.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Sessions open on a service",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "close_session",
+  "title": "Close a session",
+  "description": "Ends a session and removes the container it was working in (a live session leaves the service's own container alone). Close one as soon as it's finished with.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "session_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Close a session",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_environment",
+  "title": "Make an environment",
+  "description": "Makes an environment in a project: a lasting copy of it, like a staging beside production, with the same services, settings, variables and secrets, its own addresses, and volumes, databases and buckets that start empty. It's part of the project, not another project, and stays until someone deletes it (delete_environment). Try a change there first, then push_environment into production.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The project's id"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 40,
+     "description": "staging, demo"
+    },
+    "copy_of": {
+     "description": "Another environment of the project to copy, by its environment_id; left out, production is copied",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "project_id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Make an environment",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_environments",
+  "title": "A project's environments",
+  "description": "The environments of a project: production, which is the project itself (its environment_id is the project's id), and the others made beside it, with how many services each has.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "A project's environments",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "compare_environments",
+  "title": "What's different between two environments",
+  "description": "What pushing one environment into another would do (staging into production, say), service by service: changed (another version), new (not there yet), same, database (never pushed) or blocked (and why); what can be moved over whole (can_move) and what it uses there; with the version each side runs the variables the other one hasn't got, and what else is set differently (settings, by key; secrets and variables only named). Look before push_environment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The environment the versions come from (list_environments; production's is the project's id)"
+    },
+    "into_environment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The environment that gets them (production's is the project's id)"
+    }
+   },
+   "required": [
+    "environment_id",
+    "into_environment_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "What's different between two environments",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "push_environment",
+  "title": "Push or move into another environment",
+  "description": "Puts the versions one environment of a project runs into another (staging's into production): everything that's different, or only the services named. The same image, or the build of the same code it ran, never the other environment's own last push. The other one's variables, secrets, domains and data stay as they are, but for the settings named; a database is never redeployed. A service, database or bucket it hasn't got is made there with this one's settings, empty of data. The answer lists what was shipped, each with a deployment_id, and a summary. Refused, with nothing deployed, if a service among them can't be shipped. Check with compare_environments first. With move, things the other environment hasn't got go over whole instead of as an empty copy: the same service, database or bucket, with its data, variables, domains and address, and this environment no longer has them. For something tried out in staging that is to be in production from now on; only when the user wants it gone from where it was. With review, nothing goes live: it waits on the other environment's canvas for a person to look over and send live. Use it for production unless the user asked you to ship.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The environment the versions come from (list_environments; production's is the project's id)"
+    },
+    "into_environment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The environment that gets them (production's is the project's id)"
+    },
+    "services": {
+     "description": "Only these, by id from compare_environments (a service's slug). Left out: everything that's different, or nothing else when move is given",
+     "minItems": 1,
+     "maxItems": 200,
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "move": {
+     "description": "To move over whole, by id from compare_environments: those with can_move. Move what it uses along with it (uses)",
+     "minItems": 1,
+     "maxItems": 200,
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "settings": {
+     "description": "Settings to bring along, by service and key from compare_environments: {\"web\": [\"var:STRIPE_KEY\"]}. Nothing set there is removed",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "maxItems": 400,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 200
+      }
+     }
+    },
+    "review": {
+     "description": "Put it up to be looked over instead of shipping it",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "environment_id",
+    "into_environment_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Push or move into another environment",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "schedule_command",
+  "title": "Run a command on a schedule",
+  "description": "Runs a command in a container of the service, over and over, on a schedule: a nightly clean-up, an hourly digest, a report on the first of the month. The schedule is five fields in UTC (minute hour day-of-month month day-of-week) or a shorthand like @daily. Each run is what exec does once — the service's image, variables, secrets, volumes and project network, in a container thrown away afterwards. Needs a token that may run commands.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "schedule": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "e.g. \"0 3 * * *\" or @daily, in UTC"
+    },
+    "command": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8000
+      },
+      {
+       "minItems": 1,
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 8000
+       }
+      }
+     ]
+    },
+    "timeout_s": {
+     "description": "Default 900",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 21600
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id",
+    "name",
+    "schedule",
+    "command"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Run a command on a schedule",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_scheduled",
+  "title": "A service's scheduled commands",
+  "description": "What runs on a schedule for this service, when each next runs, and how the last run went.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "A service's scheduled commands",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_scheduled",
+  "title": "Change a scheduled command",
+  "description": "Changes its schedule, its command or its timeout, or switches it off without deleting it (enabled false).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "schedule": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "command": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 8000
+      },
+      {
+       "minItems": 1,
+       "maxItems": 200,
+       "type": "array",
+       "items": {
+        "type": "string",
+        "maxLength": 8000
+       }
+      }
+     ]
+    },
+    "timeout_s": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 21600
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change a scheduled command",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "run_scheduled",
+  "title": "Run a scheduled command now",
+  "description": "Runs it without waiting for its time, and answers with how it went. What you do to see whether it works.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Run a scheduled command now",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_scheduled",
+  "title": "Delete a scheduled command",
+  "description": "Stops it running again and forgets it. Switch it off with update_scheduled instead to keep it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a scheduled command",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_templates",
+  "title": "List one-click deploys",
+  "description": "The one-click deploys: ready-made stacks (an app with its database and settings) that deploy_template puts into a project. Each has a slug, what it creates (services, databases, buckets), and the variables it takes (generated ones need no value). The catalog's, and the organization's own (own: true; private ones only it can deploy).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List one-click deploys",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "deploy_template",
+  "title": "Deploy a one-click deploy",
+  "description": "Deploys a one-click deploy (see list_templates) into a project: all its services, databases, buckets and computers, as one group, with passwords and keys generated. Or, with url instead of template, an alf.toml at a web address (a deploy button's: a file in a GitHub, GitLab, Gitea or Bitbucket repository is deployed at the latest commit of its branch, with the repository as its code). Returns the services (follow their deployments with wait_for_deployment), what to do after (how to log in), and the generated values once: you can't read them again (an admin can, under the group's Instructions in the dashboard).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "template": {
+     "description": "The slug from list_templates, e.g. umami (an organization's own: tpl_…)",
+     "type": "string"
+    },
+    "url": {
+     "description": "Instead of template: the https address of an alf.toml, its folder or its repository",
+     "type": "string",
+     "maxLength": 2000
+    },
+    "variables": {
+     "description": "Values for the template's variables that aren't generated",
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "keep_computers": {
+     "description": "Keep the computers it makes until somebody deletes them, instead of for as long as its file says",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Deploy a one-click deploy",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_snapshots",
+  "title": "List a volume's snapshots",
+  "description": "The snapshots of a volume (its id is in get_service's volumes): when each was taken, its size, whether it's ready, and the volume's schedule. A snapshot is the volume's files as they were at one instant, so a database's is one it recovers from. One with incremental true is kept off the server, and only what changed since the one before was sent (added); any other is an archive on the volume's server. expires_at: when an agent's snapshot that no person kept is deleted (null: it stays).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "volume_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "volume_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List a volume's snapshots",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_snapshot",
+  "title": "Snapshot a volume",
+  "description": "Takes a snapshot of a volume now, e.g. before a migration or a risky change to a database. It runs on the server in the background: list_snapshots shows when it's ready (seconds for small volumes, minutes for large ones). The application keeps running and answering meanwhile: only writes to this volume wait until the copy is done. (A volume without a filesystem of its own, from before volumes had sizes, has its whole container paused for the copy instead.) A snapshot an agent takes is a safety net for the change at hand: it's deleted after 7 days unless a person keeps it in the dashboard, and a volume keeps the newest 10 of them.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "volume_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "note": {
+     "description": "Why it was taken, e.g. \"before the users migration\"",
+     "type": "string"
+    },
+    "offsite": {
+     "description": "Also keep a copy off the server (it survives the server and counts as storage). Default: the volume's setting",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "volume_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Snapshot a volume",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "restore_snapshot",
+  "title": "Restore a snapshot",
+  "description": "Puts a snapshot back into its volume: everything in the volume now is replaced by the snapshot's files, and the service restarts on them. Anything written since the snapshot is lost, so take a new snapshot first if that might matter. It runs in the background; list_snapshots shows restore.state (running, done, failed).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "snapshot_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "snapshot_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Restore a snapshot",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_groups",
+  "title": "List a project's groups",
+  "description": "The groups on a project's canvas: frames around what belongs together (an app with its database and its bucket, a one-click deploy). Services include computers. Purely visual: a group changes nothing about how anything runs. A one-click deploy's group carries what it said to do afterwards (`instructions`, Markdown): the setup steps, to walk the user through again.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List a project's groups",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_group",
+  "title": "Group services, computers and buckets",
+  "description": "Puts services, computers and buckets of one project into a group on its canvas, so it shows which belong together (say an API, its worker, its database and its bucket). Each is in one group at most: grouping it moves it out of the one it was in. Purely visual; nothing is restarted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "service_ids": {
+     "description": "Services and computers to put in it (ids from list_services, list_computers)",
+     "maxItems": 100,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    },
+    "bucket_ids": {
+     "description": "Buckets to put in it (ids from list_buckets)",
+     "maxItems": 100,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    },
+    "color": {
+     "type": "string",
+     "enum": [
+      "indigo",
+      "emerald",
+      "amber",
+      "rose",
+      "sky",
+      "violet",
+      "slate"
+     ]
+    }
+   },
+   "required": [
+    "project_id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Group services, computers and buckets",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_group",
+  "title": "Change a group",
+  "description": "Renames a group, recolours it, or sets what's in it. service_ids (services and computers) and bucket_ids are each the whole list of their kind: ones left out leave the group, and a list not given isn't changed. An empty group is removed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "group_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "color": {
+     "type": "string",
+     "enum": [
+      "indigo",
+      "emerald",
+      "amber",
+      "rose",
+      "sky",
+      "violet",
+      "slate"
+     ]
+    },
+    "service_ids": {
+     "maxItems": 100,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    },
+    "bucket_ids": {
+     "maxItems": 100,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    }
+   },
+   "required": [
+    "group_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change a group",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_group",
+  "title": "Remove a group",
+  "description": "Removes a group from the canvas. What was in it stays as it is, ungrouped: nothing is deleted or restarted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "group_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "group_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Remove a group",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_canvas",
+  "title": "See a project's canvas",
+  "description": "Everything on a project's canvas, to decide what belongs together before arrange_canvas: its cards (type is service, database, computer, site or bucket; at is where it is, null where nobody has placed it), its groups, and links: which service talks to which, by id (declared: its variables point at the other; observed: it really looked the other up).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "See a project's canvas",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "arrange_canvas",
+  "title": "Arrange a project's canvas",
+  "description": "Lays out a whole project's canvas in one go, so nobody has to drag the cards: each group a block with what faces the internet on top, what's reached under what reaches it and data at the bottom, the blocks in rows about the shape of a screen, and no card on another. Give groups to make them or change them at the same time (read get_canvas first, and group what belongs together: an app with its worker, database and bucket); groups not named stay as they are. It replaces where people put the cards, so do it when asked to. The answer has rows (the blocks as they came out) and previous (where cards were: move_cards with it puts them back). Purely visual; nothing is restarted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "groups": {
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60,
+        "description": "A group of that name is changed; otherwise one is made"
+       },
+       "service_ids": {
+        "description": "The services and computers in it, the whole list: ones in another group move over",
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        }
+       },
+       "bucket_ids": {
+        "description": "The buckets in it, the whole list",
+        "maxItems": 100,
+        "type": "array",
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        }
+       },
+       "color": {
+        "type": "string",
+        "enum": [
+         "indigo",
+         "emerald",
+         "amber",
+         "rose",
+         "sky",
+         "violet",
+         "slate"
+        ]
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Arrange a project's canvas",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "move_cards",
+  "title": "Move cards on a canvas",
+  "description": "Puts cards on a project's canvas exactly where you say, by their service's or bucket's id: for a change to what arrange_canvas made, or to put back its previous. A card is 280 wide and 100 tall; x grows to the right and y downwards, as get_canvas gives them. A group's frame follows its cards. Purely visual; nothing is restarted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "positions": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     },
+     "additionalProperties": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "number",
+        "minimum": -1000000,
+        "maximum": 1000000
+       },
+       "y": {
+        "type": "number",
+        "minimum": -1000000,
+        "maximum": 1000000
+       }
+      },
+      "required": [
+       "x",
+       "y"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "project_id",
+    "positions"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Move cards on a canvas",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_computer",
+  "title": "Make a computer to work in",
+  "description": "A Linux machine of your own, in a project: a shell and a disk at /workspace, isolated from everything else here and with no address, and the project's other services reachable by name. system: claude (Debian 12 · Node 22), debian (Debian 13), ubuntu (Ubuntu 26.04 LTS), fedora (Fedora 44); claude, the default, has apt, git, build tools, python and Node 22, the rest are the stock system and nothing else. Use it to run code you shouldn't run on the user's machine — something you just wrote, something you downloaded, a build you don't want to trust. Run commands in it with `exec` using the `computer_id` this returns as `service_id` and `live: true`, so each command sees what the last one left behind. Everything in it lasts, what you install with apt too; /workspace is HOME and where work belongs. Commands run as its user, dev, who has sudo without a password. It runs until it is stopped — nothing switches it off for being quiet, so something left working in it carries on — and it is deleted with its disk when it expires: say what it is for and how long you need it, and stop it (stop_service) or delete it when you are done rather than leaving it to run.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "organization_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "project_id": {
+     "description": "The project it goes in. Left out: this token's project, or else a new project of its own",
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "name": {
+     "description": "What it's for, so a person can tell them apart",
+     "type": "string",
+     "maxLength": 60
+    },
+    "system": {
+     "type": "string",
+     "enum": [
+      "claude",
+      "debian",
+      "ubuntu",
+      "fedora"
+     ]
+    },
+    "size": {
+     "description": "Its size, up to 3xl; default m (1 core, 1 GB). Billed by the hour it runs",
+     "type": "string",
+     "enum": [
+      "xs",
+      "s",
+      "m",
+      "l",
+      "xl",
+      "2xl",
+      "3xl",
+      "4xl",
+      "5xl"
+     ]
+    },
+    "disk_gb": {
+     "description": "Its disk's size in GB, for what's installed and /workspace together; default 10. Billed by its size",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "ttl_hours": {
+     "description": "Default 24, at most a week. Only a person can keep one longer, or for good",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 168
+    },
+    "idle_minutes": {
+     "description": "Switch it off after this long with no shell open in it. Left out: never",
+     "type": "integer",
+     "minimum": 5,
+     "maximum": 1440
+    },
+    "regions": {
+     "description": "The region it runs in, as list_servers names them (its location). Left out: anywhere",
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 120
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Make a computer to work in",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_computers",
+  "title": "List computers",
+  "description": "The organization's computers (only this project's, for a token limited to one), with their state, their system and when they go.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "organization_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List computers",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "extend_computer",
+  "title": "Keep a computer longer",
+  "description": "Pushes its expiry out from now, up to a week. A computer with an expiry is deleted with its disk when it comes, so extend one you still need. Keeping one longer than a week, or for good, is for a person to decide in the dashboard.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "computer_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "ttl_hours": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 168
+    }
+   },
+   "required": [
+    "computer_id",
+    "ttl_hours"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Keep a computer longer",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_computer",
+  "title": "Delete a computer",
+  "description": "Deletes a computer and its disk for good; it can't be undone. Its project stays. Delete only computers you made, and only when you're done with them — anything the user still wants should be out of /workspace first.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "computer_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "computer_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a computer",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "stop_service",
+  "title": "Switch a service off",
+  "description": "Stops a service and keeps it stopped: a request to it gets a page saying it is switched off, it isn't started by always-on, and the watcher that restarts crashed services leaves it alone. Nothing is deleted — its container, volumes, data and address are kept, and start_service brings it back with the filesystem it was stopped with. While it is off its size isn't billed; its volumes are, by their size. This is not sleeping: a sleeping service wakes by itself on the next request. Stop a service only when the user asked for it to be off.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Switch a service off",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "start_service",
+  "title": "Switch a service on again",
+  "description": "Starts a service that was stopped with stop_service, with the container and filesystem it was stopped with. A service that sleeps goes back to waking on its next request; an always-on one is started now.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Switch a service on again",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_service",
+  "title": "Delete a service",
+  "description": "Deletes a service for good: its containers, its address and custom domains, its public ports and its deployments. Its volumes, WITH THEIR DATA and snapshots, are kept for 48 hours (list_deleted_volumes, restore_volume), then deleted. Only for tokens that may delete (whoami says). Delete only what the user asked to have deleted; if a volume's data might still matter, take a snapshot with a copy off the server first and tell the user it goes with the service unless they download it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a service",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "resize_volume",
+  "title": "Change a volume's size",
+  "description": "A volume has a size: what it may hold, and what it's billed for ($0.10 a GB a month, full or not). When it reaches its size, the service is stopped (its state is \"full\") so it can't fill the server's disk and take other services down with it. This changes it at once, with no restart and no downtime: size_gb (bigger, or smaller down to what it holds), room_for_gb before importing that much (a restore, a bulk load), or auto_grow with grow_up_to_gb so it grows by itself past 80% full, live, up to that. The other fix is to delete data from inside the container (exec).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "volume_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "size_gb": {
+     "description": "Its new size, in gigabytes: bigger, or smaller down to what it holds",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4096
+    },
+    "room_for_gb": {
+     "description": "About to write this much (an import): room for it, and a quarter again",
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 4096
+    },
+    "auto_grow": {
+     "description": "Whether it grows by itself as it fills (off unless turned on; a grow_up_to_gb turns it on)",
+     "type": "boolean"
+    },
+    "grow_up_to_gb": {
+     "description": "How far it may grow by itself, in GB; null: as far as the plan allows",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 4096
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "volume_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change a volume's size",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_volume",
+  "title": "Delete a volume",
+  "description": "Deletes a volume of a service; the service is redeployed without it. Its data and snapshots are kept for 48 hours (restore_volume puts them back), then deleted for good. Only for tokens that may delete. If the data might matter beyond that, create_snapshot first and have the user download it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "volume_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "volume_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a volume",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_deleted_volumes",
+  "title": "List deleted volumes",
+  "description": "Volumes deleted in the last 48 hours (on their own, or with their service or project) whose data is still kept: each one's name, path, size, snapshots, what it belonged to and until when it can be restored with restore_volume.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List deleted volumes",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "restore_volume",
+  "title": "Restore a deleted volume",
+  "description": "Puts a deleted volume back with its data and snapshots: into its own service if it's still there, else the service of the same name in its project, else service_id. The service must run on the server the data is on, with one instance; it's redeployed with the volume mounted.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "volume_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "volume_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Restore a deleted volume",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_snapshot",
+  "title": "Delete a snapshot",
+  "description": "Deletes a snapshot of a volume: its file on the server and its copy off the server, if it has one. Only for tokens that may delete.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "snapshot_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "snapshot_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a snapshot",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "remove_domain",
+  "title": "Remove a custom domain",
+  "description": "Takes a custom domain off a service: it stops answering there (its own Alf address stays). Only for tokens that may delete. Domain ids are in get_service.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "domain_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "domain_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Remove a custom domain",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_project",
+  "title": "Delete a project",
+  "description": "Deletes a whole project for good: production and every environment of it, with all their services, domains and ports. Their volumes' data and snapshots are kept for 48 hours (restore_volume, into a service made again), then deleted. Only for tokens that may delete, and only when the user asked for this project to be deleted, by name. To delete one environment and keep the project: delete_environment.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The project's id"
+    },
+    "confirm_name": {
+     "type": "string",
+     "description": "The project's name, exactly: to be sure the right one goes"
+    }
+   },
+   "required": [
+    "project_id",
+    "confirm_name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete a project",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_environment",
+  "title": "Delete an environment",
+  "description": "Deletes one environment of a project (a staging) with its services, and nothing else: the project, its production and its other environments stay as they are. Its volumes' data and snapshots are kept for 48 hours (restore_volume), then deleted. Only for tokens that may delete, and only when the user asked for this environment to be deleted. Tell the user the environment was deleted, not the project.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "environment_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "confirm_name": {
+     "type": "string",
+     "description": "The environment's name, exactly, like staging: to be sure the right one goes"
+    }
+   },
+   "required": [
+    "environment_id",
+    "confirm_name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete an environment",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_domain",
+  "title": "Add a custom domain",
+  "description": "Points a domain or subdomain the user owns at a public service. Returns the DNS records the user has to create at their DNS provider (records: a CNAME, and TXT records when asked for); the certificate follows automatically. Check progress with check_domain. prevalidate: TXT records prove the domain and its certificate first, so a domain that serves elsewhere today moves with no gap (add the TXT records, wait for active, then switch the CNAME). A wildcard (*.customer.com) is proved by a TXT record; then hand out its subdomains with add_subdomain (for an app that gives each of its customers one).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "hostname": {
+     "type": "string"
+    },
+    "prevalidate": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id",
+    "hostname"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Add a custom domain",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_subdomain",
+  "title": "Hand out a subdomain of a wildcard domain",
+  "description": "Adds name.customer.com under a proved wildcard domain (*.customer.com), routed to the wildcard's service with its own certificate (usually within a minute). Asking for one that's there gives it back (created: false). An app does the same itself with POST /domains/{id}/subdomains and its deploy token. Domain ids are in get_service.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "domain_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The wildcard's id"
+    },
+    "name": {
+     "type": "string",
+     "description": "The subdomain, like acme (for acme.customer.com)"
+    }
+   },
+   "required": [
+    "domain_id",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Hand out a subdomain of a wildcard domain",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_subdomains",
+  "title": "List a wildcard domain's subdomains",
+  "description": "The subdomains handed out under a wildcard domain (*.customer.com), newest first, each with its status.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "domain_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "The wildcard's id"
+    }
+   },
+   "required": [
+    "domain_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List a wildcard domain's subdomains",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "app_access_header",
+  "title": "Get a header to open a team-only app",
+  "description": "Environments, candidates (--next) and computers' shared ports open only to their team, and so does any project or service set to access team. To request one of those addresses yourself (curl, a test), send the header this returns: x-alf-access with a token for that one address, for 12 hours, as the person whose token you use. Nothing needs it for a public address. The app never sees the header.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000,
+     "description": "The app's address, like https://web-shop-pr-12-acme.smartalfred.com"
+    }
+   },
+   "required": [
+    "url"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get a header to open a team-only app",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "check_domain",
+  "title": "Check a custom domain",
+  "description": "A custom domain's status (pending: waiting for DNS; issuing: certificate on its way; active: live; failed) and what its DNS says now.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "domain_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "domain_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Check a custom domain",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_ports",
+  "title": "List public TCP ports",
+  "description": "A service's public TCP and UDP ports (for databases and other non-HTTP services): the host name and port to connect to, who may connect, the servers behind it, and turned_away: addresses that tried lately without being on the allowlist (if the user can't connect, theirs is probably there). HTTP services don't need this: they have a url.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List public TCP ports",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "open_port",
+  "title": "Open a public TCP or UDP port",
+  "description": "Makes a port of a service reachable from the internet over TCP or UDP (a database, a broker, a game server; private services too), straight at its servers. The platform picks the public port (20000-29999); connect to the returned address (host:port). allow is required: the IP addresses or ranges (CIDR) that may connect, or [\"anywhere\"], which exposes the port to the whole internet: only with the user's say-so, and never for a database without a strong password. The servers' firewalls let the port through by themselves (check_port says whether it's reachable). domain (TCP only): a domain of the user's own, also reached on port 443 (e.g. gRPC or HTTPS at grpc.example.com:443). The connection reaches the app still encrypted, so the app terminates TLS with its own certificate for that domain. Its CNAME must already point at the service's .tcp name (list_ports: cname_target), DNS only. tls (TCP only): the servers encrypt connections with a publicly trusted certificate for the port's host name, so clients can verify it (Postgres sslmode=verify-full, rediss://, MongoDB tls=true), and refuse unencrypted ones. Left out, it's on for Postgres, Redis and MongoDB and off for anything else; not with domain, and not for MySQL, which does its own TLS (ssl-mode=REQUIRED).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "allow": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "IP addresses or ranges that may connect, e.g. [\"203.0.113.7\", \"198.51.100.0/24\"], or [\"anywhere\"]"
+    },
+    "target_port": {
+     "description": "The port the app listens on in its container; default: the service's port",
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "protocol": {
+     "description": "Default tcp. udp for game servers, DNS, VPNs, media",
+     "type": "string",
+     "enum": [
+      "tcp",
+      "udp"
+     ]
+    },
+    "domain": {
+     "description": "TCP only: e.g. grpc.example.com, reached on port 443 too; its CNAME must point at the service's .tcp name",
+     "type": "string"
+    },
+    "tls": {
+     "description": "TCP only: encrypt connections with the platform's certificate. Default: on for Postgres, Redis and MongoDB",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "service_id",
+    "allow"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Open a public TCP or UDP port",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "check_port",
+  "title": "Check a public port",
+  "description": "Connects to a public TCP port from outside and says whether it's reachable, refused by the server, or blocked by a firewall in front of it (UDP can't be tested this way).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "port_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "port_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Check a public port",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "close_port",
+  "title": "Close a public TCP port",
+  "description": "Closes a public port: connections through it end, and the service is reachable only inside its project again (unless it has other ports).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "port_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "port_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Close a public TCP port",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_alerts",
+  "title": "List alerts",
+  "description": "The organization's alert rules, and which of them are firing right now (with since when and the value). A rule watches one measure of a service, or of every service: error_rate (percent of requests answered with a 5xx), p95_ms (response time), memory_percent, or failing (it isn't running: crashed, unhealthy, or its volume is full). A rule that fires tells the organization's notification channels that listen for alerts (list_notification_channels).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List alerts",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "create_alert",
+  "title": "Create an alert",
+  "description": "Tells the organization when a service stays past a threshold: its error_rate (percent of requests answered with a 5xx), its p95_ms (response time in milliseconds), its memory_percent (of its size), or failing (it isn't running when it should be: crashed, unhealthy or its volume full; that one has no threshold). It has to stay past the threshold for the whole window before anything is said, an error rate or response time over fewer than 20 requests is not judged, and the all-clear is sent when it's over. Without service_id it watches every service of the organization, including ones made later. watch_service makes the usual three in one go. Nobody hears of it unless a notification channel listens for alerts: check list_notification_channels.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "description": "The service to watch; left out: every service of the organization",
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "measure": {
+     "type": "string",
+     "enum": [
+      "error_rate",
+      "p95_ms",
+      "memory_percent",
+      "failing"
+     ]
+    },
+    "threshold": {
+     "description": "Fires above this: percent for error_rate and memory_percent, milliseconds for p95_ms. Not needed for failing",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000
+    },
+    "window_minutes": {
+     "description": "How long it has to stay past the threshold. Default 5",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60
+    }
+   },
+   "required": [
+    "measure"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Create an alert",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "watch_service",
+  "title": "Watch a service with the usual alerts",
+  "description": "Makes the three alerts almost everyone wants, for one service or (without service_id) for every service: more than 5% of requests failing, 95% of requests slower than 3 seconds, and not running. Ones that exist already are left as they are; created lists what was made. Change a threshold afterwards with update_alert.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "description": "The service to watch; left out: every service of the organization",
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Watch a service with the usual alerts",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_alert",
+  "title": "Change an alert",
+  "description": "Changes an alert's threshold or window, or switches it off and on (enabled). Switching it off also clears what it is firing.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "alert_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "threshold": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1000000
+    },
+    "window_minutes": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60
+    },
+    "enabled": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "alert_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change an alert",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "delete_alert",
+  "title": "Delete an alert",
+  "description": "Removes an alert rule: nothing is said for it any more. Switch it off with update_alert instead to keep it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "alert_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "alert_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Delete an alert",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "list_notification_channels",
+  "title": "List notification channels",
+  "description": "Where the organization is told things (Slack, Discord, a webhook, email), which events each channel listens for, and whether its last delivery worked. events lists everything a channel can listen for. Alerts reach only channels that listen for alert_firing (and alert_resolved for the all-clear). Targets are shown in part only.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "List notification channels",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_notification_channel",
+  "title": "Add a notification channel",
+  "description": "Adds somewhere the organization is told things: a Slack or Discord incoming-webhook URL, any webhook URL, or an email address, and the events it listens for (list_notification_channels says which exist; for alerts: alert_firing and alert_resolved). Only with a target the user gave: whoever receives it reads what happens in the organization. A webhook's signing_secret is returned once, here, and never again. A channel can't be changed: to change its events, add a new one and remove the old.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "slack",
+      "discord",
+      "webhook",
+      "email"
+     ]
+    },
+    "target": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 500,
+     "description": "The webhook URL, or the email address"
+    },
+    "events": {
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "deploy_failed",
+       "deploy_live",
+       "agent_change",
+       "server_offline",
+       "backup_failed",
+       "spend_capped",
+       "credit_used",
+       "volume_full",
+       "volume_grew",
+       "memory_pressure",
+       "app_crashed",
+       "alert_firing",
+       "alert_resolved",
+       "service_moved",
+       "log_drain_failed"
+      ]
+     }
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "kind",
+    "target",
+    "events"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Add a notification channel",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "test_notification_channel",
+  "title": "Send a test notification",
+  "description": "Sends a test message to a notification channel and says whether it arrived (ok), or why not (error).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "channel_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Send a test notification",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "remove_notification_channel",
+  "title": "Remove a notification channel",
+  "description": "Stops telling a channel anything and forgets it (its address and signing secret too). Only when the user asked for it: nobody hears of alerts or failed deploys through it afterwards.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "channel_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Remove a notification channel",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_error_page",
+  "title": "Get the organization's error page",
+  "description": "The HTML visitors get instead of Alf's page when one of the organization's apps can't answer (html is null when it has none), the fields that are filled in wherever they appear in it as {{name}}, and how large it may be.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Get the organization's error page",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "set_error_page",
+  "title": "Set the organization's error page",
+  "description": "Gives the organization an error page of its own: one whole HTML document, shown to browsers whenever one of its apps can't answer (didn't wake in time, not deployed yet, not on a server, server away, no answer), at its apps' addresses and its own domains. {{title}}, {{message}}, {{status}}, {{code}}, {{host}} and {{retry_after}} in it are filled in with what happened, escaped. Put <meta http-equiv=\"refresh\" content=\"{{retry_after}}\"> in it to have it try again by itself. Styles go in the page; links and images need full URLs, as the page is served from the app that is down. It replaces the page that was there, for every project of the organization, and shows within seconds. Not used where there is no app, or while the organization is paused.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "html": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The whole HTML document, up to 256 KB"
+    }
+   },
+   "required": [
+    "html"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Set the organization's error page",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "remove_error_page",
+  "title": "Remove the organization's error page",
+  "description": "Takes the organization's own error page away: visitors get Alf's pages again. The HTML isn't kept: get_error_page first if it might be wanted back.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Remove the organization's error page",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_activity",
+  "title": "What changed lately",
+  "description": "What was changed in the organization, newest first: by people in the dashboard and by agents' tools alike, with who, what, on what, when, and whether it worked. A token limited to one project gets what was changed in that project. The first place to look when something that worked stopped working.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "limit": {
+     "description": "How many, newest first. Default 50",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200
+    },
+    "actor": {
+     "description": "Only agents' changes, or only people's",
+     "type": "string",
+     "enum": [
+      "agent",
+      "user"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "What changed lately",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_billing",
+  "title": "What this month costs",
+  "description": "Where the organization stands with billing: its standing (trial, paying, needs_card, unpaid, capped, suspended, exempt, or preview while nothing is charged yet), this month so far and where it is heading, each service's share, the free credit left, and the spending limit if one is set. All amounts are in US cents. Creating and deploying are refused in the standings needs_card, unpaid, capped and suspended: a person has to sort those out in the dashboard (Billing). free_start says until when a new account's first team goes without a payment method (its free credit, for up to 30 days, within smaller limits).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "What this month costs",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "get_usage",
+  "title": "What was used in a month",
+  "description": "The organization's usage in a month: container hours, requests and data sent, in total, per day and per service, and which months have any. A token limited to one project gets that project's (and its environments').",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "description": "Like 2026-10. Default: this month",
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "What was used in a month",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_project",
+  "title": "Rename a project",
+  "description": "Changes a project's name, or its slug: the part of its services' addresses that names the project. A new slug moves every public service of the project to a new address at once (the old ones stop answering; custom domains are unaffected), so change it only when the user asked for the addresses to change.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100,
+     "description": "A project's id: its production. Or an environment_id, to work in that environment of a project instead"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 60
+    },
+    "slug": {
+     "description": "Lowercase letters, digits and hyphens. Its services keep their addresses",
+     "type": "string"
+    }
+   },
+   "required": [
+    "project_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Rename a project",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "discard_staged_variables",
+  "title": "Discard staged variables",
+  "description": "Throws away the variable and secret changes that are staged for a service (set_variables with deploy false, or changes made in the dashboard) without deploying them. What runs is untouched.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "service_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Discard staged variables",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "add_volume",
+  "title": "Add a volume to a service",
+  "description": "Gives a service that exists a volume: a directory in its container whose data survives deploys (a database's files, uploads). The service is redeployed with it, and from then on runs on one server, in one container: set instances and max_replicas to 1 first if they are higher. What is already in the container at that path is not copied into the volume.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "service_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "name": {
+     "type": "string",
+     "description": "Lowercase letters, digits, - and _, e.g. data"
+    },
+    "mount_path": {
+     "type": "string",
+     "description": "Where it appears in the container, e.g. /var/lib/postgresql/data"
+    },
+    "size_gb": {
+     "description": "Its size in GB, billed whether it's full or not ($0.10 a GB a month). Default 1",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4096
+    },
+    "grow_up_to_gb": {
+     "description": "Grow by itself as it fills, live, up to this many GB. Left out: it stays the size it was given",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 4096
+    }
+   },
+   "required": [
+    "service_id",
+    "name",
+    "mount_path"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Add a volume to a service",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "set_snapshot_schedule",
+  "title": "Snapshot a volume on a schedule",
+  "description": "Has a volume snapshotted by itself: every 1, 6, 12, 24 or 168 hours (every_h; null switches the schedule off), keeping the newest keep of them, and, where list_snapshots says incremental false, with offsite true giving every new snapshot a copy off the server (incremental ones are off the server anyway). Only what is given changes.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "volume_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "every_h": {
+     "description": "1, 6, 12, 24 or 168; null: no schedule",
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "keep": {
+     "description": "How many scheduled snapshots are kept; the oldest go",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60
+    },
+    "offsite": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "volume_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Snapshot a volume on a schedule",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "copy_snapshot_offsite",
+  "title": "Copy a snapshot off its server",
+  "description": "Gives a finished snapshot a copy off the server it was taken on, so it survives that server (it counts as storage). It goes up in the background: list_snapshots shows offsite.state (uploading, stored, failed). One with incremental true is off the server already.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "snapshot_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "snapshot_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Copy a snapshot off its server",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "update_port",
+  "title": "Change who may connect to a public port",
+  "description": "Changes a public port without closing it, so its address stays the same: who may connect (allow replaces the whole list: IP addresses or ranges, or [\"anywhere\"], which is only for the user to ask for), the port in the container it leads to, its domain on port 443 (TCP only; null removes it; the domain's CNAME must point at the service's .tcp name first), or tls (TCP only: switching it on makes clients that connect unencrypted fail, so ask the user first if the port is in use). list_ports shows turned_away: addresses that tried lately and weren't allowed.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "port_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "allow": {
+     "description": "The whole new list, e.g. [\"203.0.113.7\", \"198.51.100.0/24\"], or [\"anywhere\"]",
+     "minItems": 1,
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "target_port": {
+     "description": "The port the app listens on in its container",
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "domain": {
+     "description": "A domain of the user's own reached on port 443 (e.g. grpc.example.com), or null to remove it",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tls": {
+     "description": "TCP only: encrypt connections with the platform's certificate",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "port_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Change who may connect to a public port",
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "openWorldHint": true
+  }
+ },
+ {
+  "name": "get_session_commands",
+  "title": "What was run in a session",
+  "description": "The commands run in a session (its newest 500), oldest first: the command, its exit code, how long it took, how much it printed, and whether it timed out. The output itself isn't kept.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "session_id": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    }
+   },
+   "required": [
+    "session_id"
+   ],
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "What was run in a session",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "openWorldHint": false
+  }
+ }
+]

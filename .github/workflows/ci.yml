@@ -1,0 +1,64 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node scripts/generate.mjs --check
+      - run: npm ci && npm test
+        working-directory: typescript
+
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv run --locked pytest
+      - run: uv run --locked pyright
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [typescript, python]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+      - name: The tag is the version of both packages
+        run: |
+          test "v$(node -p "require('./typescript/package.json').version")" = "$GITHUB_REF_NAME"
+          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" python/pyproject.toml
+      - run: mkdir -p ../out && npm ci && npm pack --pack-destination ../out
+        working-directory: typescript
+      - run: uv build --out-dir ../out
+        working-directory: python
+      - run: gh release create "$GITHUB_REF_NAME" out/*.tgz out/*.whl out/*.tar.gz --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

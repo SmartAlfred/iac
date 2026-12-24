@@ -1,0 +1,19 @@
+{
+  "name": "@smartalfred/iac",
+  "version": "0.1.0",
+  "description": "Infrastructure as code for Alf: projects, services, databases, domains and deployments from TypeScript",
+  "license": "MIT",
+  "homepage": "https://github.com/SmartAlfred/iac#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/SmartAlfred/iac.git", "directory": "typescript" },
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "engines": { "node": ">=20.3" },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test --test-timeout=20000 test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "devDependencies": { "typescript": "^5.7.2" }
+}
