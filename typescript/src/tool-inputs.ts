@@ -133,7 +133,10 @@ export interface CreateServiceInput {
   env?: Record<string, string>;
   /** Secrets (passwords, keys): given to the container, never shown again */
   secrets?: Record<string, string>;
+  /** Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's */
   command?: string[] | string | null;
+  /** Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's */
+  entrypoint?: string[] | string | null;
   /** Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it */
   release_command?: string[] | string | null;
   /** Data that survives deploys; a service with a volume runs on one server */
@@ -253,7 +256,10 @@ export interface UpdateServiceInput {
   build_context?: string;
   port?: number | null;
   public?: boolean;
+  /** Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's */
   command?: string[] | string | null;
+  /** Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's */
+  entrypoint?: string[] | string | null;
   /** Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it */
   release_command?: string[] | string | null;
   instances?: number;
@@ -265,6 +271,8 @@ export interface UpdateServiceInput {
   always_on?: boolean;
   /** Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given) */
   stop_after_s?: number | null;
+  /** by_key: a container of it for each key, such as a user (create_copy makes one); null: one for everybody again. Only before its first deploy */
+  copies?: "by_key" | null;
   /** With copies: how many may exist */
   max_copies?: number;
   /** With copies: how many may be awake at once */

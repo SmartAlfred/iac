@@ -360,8 +360,10 @@ type Copy struct {
 	// awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds.
 	// One of: starting, asleep, rest, awake
 	State string `json:"state"`
-	// Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's.
-	AlwaysOn     bool    `json:"always_on"`
+	// Always on: started without a visitor, never asleep, started again when it ends. By its own setting or its service's, or because it has a dedicated IP.
+	AlwaysOn bool `json:"always_on"`
+	// Its own IPv4 address (…/ip), if it has one: what it sends out leaves from it, and the ports opened on it reach it.
+	DedicatedIP  *string `json:"dedicated_ip"`
 	ServerID     *string `json:"server_id"`
 	DeploymentID *string `json:"deployment_id"`
 	CreatedAt    string  `json:"created_at"`
@@ -1536,6 +1538,13 @@ type MoveCardsResult struct {
 type MoveServiceRequest struct {
 	Region      string    `json:"region"`
 	WithoutData Opt[bool] `json:"without_data,omitzero"`
+}
+
+type OpenCopyIPPortRequest struct {
+	Port int `json:"port"`
+	// One of: tcp, udp
+	Protocol Opt[string] `json:"protocol,omitzero"`
+	Allow    []string    `json:"allow"`
 }
 
 type OpenIPPortRequest struct {
@@ -2909,6 +2918,8 @@ type UpdateServiceRequest struct {
 	PrivateAccess PrivateAccess                   `json:"private_access,omitzero"`
 	// Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
 	RateLimits any `json:"rate_limits,omitzero"`
+	// One of: by_key
+	Copies Opt[string] `json:"copies,omitzero"`
 }
 
 type UpdateVolumeRequest struct {

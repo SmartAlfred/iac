@@ -7,13 +7,13 @@ Run your [Alf](https://runalf.com) projects from code: services, databases, buck
 **TypeScript** (Node 20.3 or newer)
 
 ```bash
-npm install https://github.com/SmartAlfred/iac/releases/download/v0.5.0/alf_iac-0.5.0.tgz
+npm install https://github.com/SmartAlfred/iac/releases/download/v0.6.0/alf_iac-0.6.0.tgz
 ```
 
 **Python** (3.10 or newer)
 
 ```bash
-pip install https://github.com/SmartAlfred/iac/releases/download/v0.5.0/alf_iac-0.5.0-py3-none-any.whl
+pip install https://github.com/SmartAlfred/iac/releases/download/v0.6.0/alf_iac-0.6.0-py3-none-any.whl
 ```
 
 With uv: `uv add` and the same address.
@@ -21,7 +21,7 @@ With uv: `uv add` and the same address.
 **Go** (1.24 or newer)
 
 ```bash
-go get github.com/SmartAlfred/iac/go@v0.5.0
+go get github.com/SmartAlfred/iac/go@v0.6.0
 ```
 
 Then make a token in the dashboard under [Settings → Tokens](https://runalf.com/app/settings#tokens), and set it:
@@ -80,7 +80,7 @@ These are API calls, not a plan: running the above twice asks for two projects. 
 
 | | What it is | Answers |
 | --- | --- | --- |
-| `alf.createService(…)`<br>`alf.create_service(…)`<br>`client.CreateService(…)` | The [REST API](https://api.runalf.com/docs): a method for each of the 145 endpoints a token works on | Typed |
+| `alf.createService(…)`<br>`alf.create_service(…)`<br>`client.CreateService(…)` | The [REST API](https://api.runalf.com/docs): a method for each of the 149 endpoints a token works on | Typed |
 | `alf.tools.createService(…)`<br>`alf.tools.create_service(…)`<br>`client.Tools.CreateService(…)` | The [MCP server's tools](https://runalf.com/docs/agent-tools): all 113, with the same names and arguments | Arguments are typed, answers aren't |
 
 Both use the same token. Prefer the REST methods for their types. Use `tools` for what only it has (sessions, notification channels, the error page, billing, putting back a deleted volume, …), and where its way is handier:
@@ -94,7 +94,7 @@ In TypeScript, tools are in camelCase (`push_code` is `alf.tools.pushCode`) and 
 ### In Go
 
 - **What may be left out** is wrapped: `alf.Set(80)` sends a value, `alf.Null[int]()` sends null, which clears a setting, and a field you don't mention isn't sent. Required fields, lists and maps are plain.
-- **Commands** are `alf.CommandLine("npm start")` or `alf.CommandArgs("npm", "start")`, and **`PrivateAccess`** is `alf.AccessProject`, `alf.AccessNone` or `alf.AccessOnly("api", "group:workers")`.
+- **Commands** (see [below](#start-commands)) are `alf.CommandLine("npm start")` or `alf.CommandArgs("npm", "start")`, and **`PrivateAccess`** is `alf.AccessProject`, `alf.AccessNone` or `alf.AccessOnly("api", "group:workers")`.
 - **In answers**, what can be missing is a pointer: `service.URL` is nil when there's none.
 - **Tools** answer with an `alf.Result`, JSON to read with `result.Decode(&yours)`.
 - **Queries** are a pointer, `nil` for none: `client.ListCopies(ctx, id, &alf.ListCopiesQuery{Limit: alf.Set(20)})`.
@@ -161,7 +161,7 @@ _, err = client.PutCopy(ctx, workspace.ID, "anna", alf.PutCopyRequest{}) // when
 
 Your backend, in the same project, then calls `http://workspace` with the header `Alf-Copy: anna`. The first request starts the copy.
 
-Go has the same methods as TypeScript, with a capital: `client.PutCopy(…)`.
+Go has the same methods as TypeScript, with a capital: `client.PutCopy(…)`, `client.AddCopyIP(…)`.
 
 | TypeScript | Python | |
 | --- | --- | --- |
@@ -170,15 +170,30 @@ Go has the same methods as TypeScript, with a capital: `client.PutCopy(…)`.
 | `linkCopy(id, key, { path: "/" })` | `link_copy(id, key, path="/")` | For a service with `public: true`: a link that opens the copy in a browser |
 | `listCopies`, `getCopy` | `list_copies`, `get_copy` | Their state, memory, disk and last error. Pages: pass `next_cursor` as `cursor` |
 | `backUpCopy` | `back_up_copy` | Backs up its volume now, besides once a day |
+| `addCopyIp`, `getCopyIp`, `deleteCopyIp` | `add_copy_ip`, `get_copy_ip`, `delete_copy_ip` | An IP address of its own: gives it one, says which, gives it back |
+| `openCopyIpPort(id, key, { port: 25, allow: ["anywhere"] })` | `open_copy_ip_port(id, key, port=25, allow=["anywhere"])` | Opens a port on that address. `updateIpPort` and `closeIpPort` (`update_ip_port`, `close_ip_port`) change and close it |
 | `deleteCopy` | `delete_copy` | **Deletes its volume and backups too, for good** |
 
 - **Always on:** `putCopy(id, "anna", { always_on: true })` / `put_copy(id, "anna", always_on=True)` starts Anna's copy now and never lets it sleep. It's billed around the clock and takes one of the `max_awake` places. `false` lets it sleep again.
 - `max_copies` and `max_awake` are required, and limit the bill. Both can be changed with `updateService` / `update_service`. A Hobby organization can have 10 copies of a service.
-- A service has copies from the start or never: `copies` can't be changed later.
+- **A dedicated IP** is for a copy that needs more than HTTP, such as a mail server for one customer. It's billed every month (`price_cents` in `getCopyIp`), needs a payment method, and keeps the copy always on, on the same server, while it has one. Every port is closed until you open it.
+- `copies` can be turned on (`"by_key"`) or off (null) with `updateService` / `update_service`, but only before the service's first deploy.
 - It's private unless you set `public: true`. Whoever has a copy's link gets in, so ask for one only once you know who the visitor is, and don't store it.
 - `getLogs`, `searchServiceLogs` and `execInService` take `copy`, to look at or work in just one.
 
 [`examples/workspaces.ts`](examples/workspaces.ts), [`examples/workspaces.py`](examples/workspaces.py) and [`go/examples/workspaces`](go/examples/workspaces/main.go) do all of it. [More about copies](https://runalf.com/docs/copies)
+
+## Start commands
+
+`command`, `entrypoint` and `release_command` take a line or a list:
+
+```python
+alf.update_service(web["id"], command="npm run migrate && npm start -- --port $PORT")  # read as a shell reads it
+alf.update_service(web["id"], command=["npm", "start"])                                  # run exactly as it is
+alf.update_service(web["id"], command=None)                                              # the image's own again
+```
+
+In a line, `&&`, `|`, `>` and `$PORT` work, and the image needs `sh` for them. Use a list when they should stay plain text. In an image with an entrypoint, `command` is what the entrypoint gets as arguments: set `entrypoint` to run something else.
 
 ## Errors
 

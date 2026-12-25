@@ -254,6 +254,7 @@ class Tools:
         env: dict[str, str] | Unset = UNSET,
         secrets: dict[str, str] | Unset = UNSET,
         command: list[str] | str | None | Unset = UNSET,
+        entrypoint: list[str] | str | None | Unset = UNSET,
         release_command: list[str] | str | None | Unset = UNSET,
         volumes: list[t.CreateServiceInputVolumesItem] | Unset = UNSET,
         instances: int | Unset = UNSET,
@@ -293,6 +294,8 @@ class Tools:
             public: Default true; false for databases and internal services
             env: Variables (shown in the dashboard)
             secrets: Secrets (passwords, keys): given to the container, never shown again
+            command: Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's
+            entrypoint: Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's
             release_command: Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it
             volumes: Data that survives deploys; a service with a volume runs on one server
             instances: How many servers it runs on
@@ -318,7 +321,7 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "stop_after_s": stop_after_s, "copies": copies, "max_copies": max_copies, "max_awake": max_awake, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        _args = {"project_id": project_id, "name": name, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "env": env, "secrets": secrets, "command": command, "entrypoint": entrypoint, "release_command": release_command, "volumes": volumes, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "stop_after_s": stop_after_s, "copies": copies, "max_copies": max_copies, "max_awake": max_awake, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
         return self._transport.tool("create_service", _args)
 
     def add_database(
@@ -435,6 +438,7 @@ class Tools:
         port: int | None | Unset = UNSET,
         public: bool | Unset = UNSET,
         command: list[str] | str | None | Unset = UNSET,
+        entrypoint: list[str] | str | None | Unset = UNSET,
         release_command: list[str] | str | None | Unset = UNSET,
         instances: int | Unset = UNSET,
         regions: list[str] | None | Unset = UNSET,
@@ -442,6 +446,7 @@ class Tools:
         sleep_after_s: int | Unset = UNSET,
         always_on: bool | Unset = UNSET,
         stop_after_s: int | None | Unset = UNSET,
+        copies: Literal["by_key"] | None | Unset = UNSET,
         max_copies: int | Unset = UNSET,
         max_awake: int | Unset = UNSET,
         size: Literal["xs", "s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"] | Unset = UNSET,
@@ -463,10 +468,13 @@ class Tools:
         """Changes a service's settings (any field of create_service except project, variables and secrets; use set_variables for those). A new image starts a deployment, and so does a change to the container itself (port, command, public); other settings apply right away, a new size too (live, nothing restarts).
 
         Args:
+            command: Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's
+            entrypoint: Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's
             release_command: Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it
             regions: The regions it may run in, as list_servers names them; its instances are spread over them. Left out or null: anywhere. A service with a volume runs once, where its data is: one other region moves it there with its data (it's stopped once while its volumes are copied; get_service's move says how that goes)
             region_instances: How many instances in each region, e.g. {"Europe": 2, "US": 1}: its regions become these and its instances their sum (at most as many in a region as it has servers). null: spread by themselves
             stop_after_s: Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given)
+            copies: by_key: a container of it for each key, such as a user (create_copy makes one); null: one for everybody again. Only before its first deploy
             max_copies: With copies: how many may exist
             max_awake: With copies: how many may be awake at once
             size: Its size: memory and the cores that come with it, what it may use and what it's billed for each hour it's awake (asleep, its size is free; a volume is billed by its size either way). xs (¼ core, 256 MB, $1.5 a month awake), s (½ core, 512 MB, $3 a month awake), m (1 core, 1 GB, $6 a month awake), l (2 cores, 2 GB, $12 a month awake), xl (4 cores, 4 GB, $24 a month awake), 2xl (8 cores, 8 GB, $48 a month awake), 3xl (16 cores, 16 GB, $96 a month awake), 4xl (32 cores, 32 GB, $192 a month awake), 5xl (32 cores, 64 GB, $384 a month awake). Hobby runs up to 2xl, Business up to 5xl. Default s. Changed live, with no restart; too small shows as restarts (out of memory). A size the servers it runs on can't hold is refused, and it keeps the size it had
@@ -481,7 +489,7 @@ class Tools:
             site_dir: For a site: the absolute folder in the image that holds it, like /usr/share/nginx/html or /app/dist; null: the image's LABEL smartalfred.static says
             site_spa: For a site: paths that aren't files get index.html (single-page apps)
         """
-        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "stop_after_s": stop_after_s, "max_copies": max_copies, "max_awake": max_awake, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
+        _args = {"service_id": service_id, "name": name, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "public": public, "command": command, "entrypoint": entrypoint, "release_command": release_command, "instances": instances, "regions": regions, "region_instances": region_instances, "sleep_after_s": sleep_after_s, "always_on": always_on, "stop_after_s": stop_after_s, "copies": copies, "max_copies": max_copies, "max_awake": max_awake, "size": size, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "private_access": private_access, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "kind": kind, "site_dir": site_dir, "site_spa": site_spa}
         return self._transport.tool("update_service", _args)
 
     def get_rules(

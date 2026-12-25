@@ -630,6 +630,28 @@
      }
     },
     "command": {
+     "description": "Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "entrypoint": {
+     "description": "Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's",
      "anyOf": [
       {
        "anyOf": [
@@ -1250,6 +1272,28 @@
      "type": "boolean"
     },
     "command": {
+     "description": "Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's",
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        {
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "entrypoint": {
+     "description": "Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's",
      "anyOf": [
       {
        "anyOf": [
@@ -1346,6 +1390,18 @@
        "type": "integer",
        "minimum": -9007199254740991,
        "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "copies": {
+     "description": "by_key: a container of it for each key, such as a user (create_copy makes one); null: one for everybody again. Only before its first deploy",
+     "anyOf": [
+      {
+       "type": "string",
+       "const": "by_key"
       },
       {
        "type": "null"

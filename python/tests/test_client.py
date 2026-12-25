@@ -55,7 +55,7 @@ def test_endpoint() -> None:
 
 
 def test_a_copy_is_reached_by_its_service_and_key() -> None:
-    alf, sent = client(*(httpx.Response(200, json={}) for _ in range(3)))
+    alf, sent = client(*(httpx.Response(200, json={}) for _ in range(6)))
     alf.put_copy("svc_1", "anna")
     alf.list_copies("svc_1", prefix="team.", limit=2)
     alf.link_copy("svc_1", "anna", path="/", embed=True)
@@ -67,6 +67,11 @@ def test_a_copy_is_reached_by_its_service_and_key() -> None:
         with pytest.raises(AlfError):
             alf.delete_copy("svc_1", key)
     assert len(sent) == 3
+    alf.add_copy_ip("svc_1", "anna")
+    alf.open_copy_ip_port("svc_1", "anna", port=25, allow=["anywhere"])
+    alf.update_service("svc_1", copies=None)
+    assert [(r.method, str(r.url)) for r in sent[3:5]] == [("POST", f"{at}/anna/ip"), ("POST", f"{at}/anna/ip/ports")]
+    assert [json.loads(r.content) for r in sent[4:]] == [{"port": 25, "allow": ["anywhere"]}, {"copies": None}]
 
 
 @pytest.mark.parametrize("bad", ["", ".", "..", "echo hello", None])

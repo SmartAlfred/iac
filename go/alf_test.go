@@ -147,6 +147,9 @@ func TestEndpoint(t *testing.T) {
 	_, err = c.PutCopy(ctx, "svc_1", "anna", alf.PutCopyRequest{})
 	must(t, err)
 	equal(t, (*got)[3].body, "{}")
+	_, err = c.OpenCopyIPPort(ctx, "svc_1", "anna", alf.OpenCopyIPPortRequest{Port: 25, Allow: []string{"anywhere"}})
+	must(t, err)
+	equal(t, (*got)[4], sent{"POST", "/api/v1/services/svc_1/copies/anna/ip/ports", `{"port":25,"allow":["anywhere"]}`, "Bearer sat_test"})
 }
 
 func TestValuesOfSeveralKinds(t *testing.T) {
@@ -158,6 +161,9 @@ func TestValuesOfSeveralKinds(t *testing.T) {
 		`{"private_access":"none"}`:            {PrivateAccess: alf.AccessNone},
 		`{"private_access":["api","group:w"]}`: {PrivateAccess: alf.AccessOnly("api", "group:w")},
 		`{"private_access":[]}`:                {PrivateAccess: alf.AccessOnly()},
+		`{"copies":null}`:                      {Copies: alf.Null[string]()},
+		`{"copies":"by_key"}`:                  {Copies: alf.Set("by_key")},
+		`{"entrypoint":["sh"]}`:                {Entrypoint: alf.CommandArgs("sh")},
 		`{"always_on":false}`:                  {AlwaysOn: alf.Set(false)},
 	} {
 		got, err := json.Marshal(v)

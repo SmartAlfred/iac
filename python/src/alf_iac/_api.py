@@ -233,6 +233,7 @@ class Api:
         rules: list[t.UpdateServiceRequestRulesItem] | Unset = UNSET,
         private_access: Literal["project", "none"] | list[str] | Unset = UNSET,
         rate_limits: Any | Unset = UNSET,
+        copies: Literal["by_key"] | None | Unset = UNSET,
     ) -> t.Service:
         """Change a service
 
@@ -243,7 +244,7 @@ class Api:
         Args:
             rate_limits: Gone: a limit is a rule now (action "limit" in rules). Refused if sent.
         """
-        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "stop_after_s": stop_after_s, "max_copies": max_copies, "max_awake": max_awake, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits}
+        _body = {"name": name, "slug": slug, "source": source, "image": image, "dockerfile": dockerfile, "build_context": build_context, "port": port, "sleep_after_s": sleep_after_s, "stop_after_s": stop_after_s, "max_copies": max_copies, "max_awake": max_awake, "always_on": always_on, "size": size, "memory_mb": memory_mb, "cpus": cpus, "instances": instances, "region_instances": region_instances, "regions": regions, "public": public, "max_replicas": max_replicas, "min_replicas": min_replicas, "target_rps": target_rps, "command": command, "entrypoint": entrypoint, "release_command": release_command, "health_path": health_path, "zero_downtime": zero_downtime, "build_target": build_target, "restart_policy": restart_policy, "restart_max_retries": restart_max_retries, "stop_grace_s": stop_grace_s, "ready_timeout_s": ready_timeout_s, "group_id": group_id, "kind": kind, "site_dir": site_dir, "site_spa": site_spa, "access": access, "rules": rules, "private_access": private_access, "rate_limits": rate_limits, "copies": copies}
         return self._transport.request("PATCH", f"/api/v1/services/{_seg(service_id, 'service_id')}", body=_body)
 
     def delete_service(
@@ -1584,6 +1585,63 @@ class Api:
         """
         _body = {"path": path, "expires_in_s": expires_in_s, "open_s": open_s, "embed": embed}
         return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/link", body=_body)
+
+    def get_copy_ip(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.GetDedicatedIpResult:
+        """A copy's own IP address, and the ports opened on it
+
+        `dedicated_ip` is null while it has none; `price_cents` is what one costs a month; `ports` are the ports opened on it.
+
+        Works with a token.
+        """
+        return self._transport.request("GET", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/ip")
+
+    def add_copy_ip(
+        self,
+        service_id: str,
+        key: str,
+    ) -> t.DedicatedIp:
+        """Give a copy an IP address of its own
+
+        The lowest free address on the server its volume is on (or, without one, on a server its service runs on), with no ports open yet. The copy is started again with it, and what it sends out leaves from it. It's always on while it has one, stays on that server, and gets a new version once the old one has stopped. Refused without a payment method, and with 409 when no address is free or as many copies are always on as `max_awake`.
+
+        Works with a token that may deploy.
+        """
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/ip")
+
+    def delete_copy_ip(
+        self,
+        service_id: str,
+        key: str,
+    ) -> None:
+        """Give a copy's IP address back
+
+        Its ports close with it, and the copy is started again without it. It's billed until today, and another may get it later. Deleting the copy gives it back too.
+
+        Works with a token that may delete.
+        """
+        return self._transport.request("DELETE", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/ip")
+
+    def open_copy_ip_port(
+        self,
+        service_id: str,
+        key: str,
+        *,
+        port: int,
+        allow: list[str],
+        protocol: Literal["tcp", "udp"] | Unset = UNSET,
+    ) -> t.OpenIpPortResult:
+        """Open a port on a copy's IP address
+
+        That port on the address (TCP or UDP) then reaches the same port in the copy, and no other copy, for the callers in `allow`: IP addresses or ranges, or `["anywhere"]`. Change who may connect, or close it, with `/ip-ports/{ip_port_id}`.
+
+        Works with a token that may deploy.
+        """
+        _body = {"port": port, "protocol": protocol, "allow": allow}
+        return self._transport.request("POST", f"/api/v1/services/{_seg(service_id, 'service_id')}/copies/{_seg(key, 'key')}/ip/ports", body=_body)
 
     def list_environments(
         self,

@@ -380,7 +380,9 @@ class Copy(TypedDict):
     state: Literal["starting", "asleep", "rest", "awake"]
     """awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds."""
     always_on: bool
-    """Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's."""
+    """Always on: started without a visitor, never asleep, started again when it ends. By its own setting or its service's, or because it has a dedicated IP."""
+    dedicated_ip: str | None
+    """Its own IPv4 address (…/ip), if it has one: what it sends out leaves from it, and the ports opened on it reach it."""
     server_id: str | None
     deployment_id: str | None
     created_at: str
@@ -1544,6 +1546,12 @@ class MoveCardsResult(TypedDict):
 class MoveServiceRequest(TypedDict):
     region: str
     without_data: NotRequired[bool]
+
+
+class OpenCopyIpPortRequest(TypedDict):
+    port: int
+    protocol: NotRequired[Literal["tcp", "udp"]]
+    allow: list[str]
 
 
 class OpenIpPortRequest(TypedDict):
@@ -2885,6 +2893,7 @@ class UpdateServiceRequest(TypedDict):
     private_access: NotRequired[Literal["project", "none"] | list[str]]
     rate_limits: NotRequired[Any]
     """Gone: a limit is a rule now (action "limit" in rules). Refused if sent."""
+    copies: NotRequired[Literal["by_key"] | None]
 
 
 class UpdateVolumeRequest(TypedDict):

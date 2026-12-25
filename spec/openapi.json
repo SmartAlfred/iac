@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Alf API",
-  "version": "1.0.0+a72b3309033677",
+  "version": "1.0.0+1f9ec9c3133465",
   "description": "The REST API behind the Alf dashboard: everything the dashboard does, it does through these endpoints.\n\n## Getting a token\n\nMake one in the dashboard under **Settings → Tokens** and send it with every request:\n\n```bash\ncurl -s https://api.runalf.com/api/v1/token -H \"authorization: Bearer $ALF_TOKEN\"\n```\n\nIt works on the endpoints that say so here, for as long as you gave it. The rest (accounts, members, billing, other tokens) take a person: `POST /api/v1/auth/login` gives an access token valid for 15 minutes, and `POST /api/v1/auth/refresh` trades the refresh token for a new pair. In this page, set either under **Authentication** to try endpoints out.\n\n## Good to know\n\n- **Ids** look like `svc_…`, `prj_…`, `env_…` (an environment), `srv_…`: the prefix says what it is.\n- **Errors** are JSON: `{ \"error\": { \"code\", \"message\", \"details\" } }`, with the usual status codes (401 no or expired token, 403 not allowed, 404 not there or not yours, 409 conflict, 422 the request is wrong, and says how).\n- **Lists** come as `{ \"data\": [...] }`.\n- **Secrets** are write-only: their values never come back.\n\n## Coding agents\n\nAgents (Claude Code, Codex, …) have the MCP endpoint at `https://api.runalf.com/mcp` instead, with a token or by signing in. See [the agent docs](https://runalf.com/docs/agents).\n\nThis reference is generated from the API's own router and validation schemas, so it describes what's deployed. The same document as JSON: [/openapi.json](https://api.runalf.com/openapi.json). For a program that uses a token, [/openapi-token.json](https://api.runalf.com/openapi-token.json) has only the endpoints one works on: generate a client from that."
  },
  "servers": [
@@ -9162,6 +9162,359 @@
     ]
    }
   },
+  "/api/v1/services/{service_id}/copies/{key}/ip": {
+   "get": {
+    "tags": [
+     "Dedicated IPs"
+    ],
+    "summary": "A copy's own IP address, and the ports opened on it",
+    "description": "`dedicated_ip` is null while it has none; `price_cents` is what one costs a month; `ports` are the ports opened on it.\n\nWorks with a token.",
+    "operationId": "getCopyIp",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GetDedicatedIpResult"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Dedicated IPs"
+    ],
+    "summary": "Give a copy an IP address of its own",
+    "description": "The lowest free address on the server its volume is on (or, without one, on a server its service runs on), with no ports open yet. The copy is started again with it, and what it sends out leaves from it. It's always on while it has one, stays on that server, and gets a new version once the old one has stopped. Refused without a payment method, and with 409 when no address is free or as many copies are always on as `max_awake`.\n\nWorks with a token that may deploy.",
+    "operationId": "addCopyIp",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Created.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DedicatedIp"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "Dedicated IPs"
+    ],
+    "summary": "Give a copy's IP address back",
+    "description": "Its ports close with it, and the copy is started again without it. It's billed until today, and another may get it later. Deleting the copy gives it back too.\n\nWorks with a token that may delete.",
+    "operationId": "deleteCopyIp",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Done. Nothing to return."
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
+  "/api/v1/services/{service_id}/copies/{key}/ip/ports": {
+   "post": {
+    "tags": [
+     "Dedicated IPs"
+    ],
+    "summary": "Open a port on a copy's IP address",
+    "description": "That port on the address (TCP or UDP) then reaches the same port in the copy, and no other copy, for the callers in `allow`: IP addresses or ranges, or `[\"anywhere\"]`. Change who may connect, or close it, with `/ip-ports/{ip_port_id}`.\n\nWorks with a token that may deploy.",
+    "operationId": "openCopyIpPort",
+    "parameters": [
+     {
+      "name": "service_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "The service's id."
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OpenCopyIpPortRequest"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Created.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OpenIpPortResult"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "No token, or it expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not allowed: not a member of the organization, or the role isn't enough.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Not there, or not yours.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "The request is wrong; `details` says which fields.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "It went wrong: 409 when something is in the way, 429 after too many requests, 5xx when it's the API's fault. `code` says what.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "token": []
+     }
+    ]
+   }
+  },
   "/api/v1/projects/{project_id}/environments": {
    "post": {
     "tags": [
@@ -15230,7 +15583,14 @@
      },
      "always_on": {
       "type": "boolean",
-      "description": "Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's."
+      "description": "Always on: started without a visitor, never asleep, started again when it ends. By its own setting or its service's, or because it has a dedicated IP."
+     },
+     "dedicated_ip": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Its own IPv4 address (…/ip), if it has one: what it sends out leaves from it, and the ports opened on it reach it."
      },
      "server_id": {
       "type": [
@@ -15307,6 +15667,7 @@
      "url",
      "state",
      "always_on",
+     "dedicated_ip",
      "server_id",
      "deployment_id",
      "created_at",
@@ -20556,6 +20917,38 @@
     },
     "required": [
      "region"
+    ]
+   },
+   "OpenCopyIpPortRequest": {
+    "type": "object",
+    "properties": {
+     "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "tcp",
+       "udp"
+      ],
+      "default": "tcp"
+     },
+     "allow": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "minItems": 1,
+      "maxItems": 50
+     }
+    },
+    "required": [
+     "port",
+     "allow"
     ]
    },
    "OpenIpPortRequest": {
@@ -26357,6 +26750,16 @@
      },
      "rate_limits": {
       "description": "Gone: a limit is a rule now (action \"limit\" in rules). Refused if sent."
+     },
+     "copies": {
+      "anyOf": [
+       {
+        "const": "by_key"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     }
    },

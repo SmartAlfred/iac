@@ -850,6 +850,43 @@ func (c *Client) LinkCopy(ctx context.Context, serviceID, key string, body LinkC
 	return call[LinkCopyResult](ctx, c.transport, "POST", "/api/v1/services/{service_id}/copies/{key}/link", ids{serviceID, key}, nil, body)
 }
 
+// GetCopyIP: A copy's own IP address, and the ports opened on it
+//
+// `dedicated_ip` is null while it has none; `price_cents` is what one costs a month; `ports` are the ports opened on it.
+//
+// Works with a token.
+func (c *Client) GetCopyIP(ctx context.Context, serviceID, key string) (*GetDedicatedIPResult, error) {
+	return call[GetDedicatedIPResult](ctx, c.transport, "GET", "/api/v1/services/{service_id}/copies/{key}/ip", ids{serviceID, key}, nil, nil)
+}
+
+// AddCopyIP: Give a copy an IP address of its own
+//
+// The lowest free address on the server its volume is on (or, without one, on a server its service runs on), with no ports open yet. The copy is started again with it, and what it sends out leaves from it. It's always on while it has one, stays on that server, and gets a new version once the old one has stopped. Refused without a payment method, and with 409 when no address is free or as many copies are always on as `max_awake`.
+//
+// Works with a token that may deploy.
+func (c *Client) AddCopyIP(ctx context.Context, serviceID, key string) (*DedicatedIP, error) {
+	return call[DedicatedIP](ctx, c.transport, "POST", "/api/v1/services/{service_id}/copies/{key}/ip", ids{serviceID, key}, nil, nil)
+}
+
+// DeleteCopyIP: Give a copy's IP address back
+//
+// Its ports close with it, and the copy is started again without it. It's billed until today, and another may get it later. Deleting the copy gives it back too.
+//
+// Works with a token that may delete.
+func (c *Client) DeleteCopyIP(ctx context.Context, serviceID, key string) error {
+	_, err := c.transport.request(ctx, "DELETE", "/api/v1/services/{service_id}/copies/{key}/ip", ids{serviceID, key}, nil, nil)
+	return err
+}
+
+// OpenCopyIPPort: Open a port on a copy's IP address
+//
+// That port on the address (TCP or UDP) then reaches the same port in the copy, and no other copy, for the callers in `allow`: IP addresses or ranges, or `["anywhere"]`. Change who may connect, or close it, with `/ip-ports/{ip_port_id}`.
+//
+// Works with a token that may deploy.
+func (c *Client) OpenCopyIPPort(ctx context.Context, serviceID, key string, body OpenCopyIPPortRequest) (*OpenIPPortResult, error) {
+	return call[OpenIPPortResult](ctx, c.transport, "POST", "/api/v1/services/{service_id}/copies/{key}/ip/ports", ids{serviceID, key}, nil, body)
+}
+
 // ListEnvironments: A project's environments
 //
 // Works with a token.

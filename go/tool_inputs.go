@@ -146,7 +146,10 @@ type CreateServiceInput struct {
 	Env map[string]string `json:"env,omitzero"`
 	// Secrets (passwords, keys): given to the container, never shown again
 	Secrets map[string]string `json:"secrets,omitzero"`
-	Command Command           `json:"command,omitzero"`
+	// Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's
+	Command Command `json:"command,omitzero"`
+	// Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's
+	Entrypoint Command `json:"entrypoint,omitzero"`
 	// Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it
 	ReleaseCommand Command `json:"release_command,omitzero"`
 	// Data that survives deploys; a service with a volume runs on one server
@@ -265,7 +268,10 @@ type UpdateServiceInput struct {
 	BuildContext Opt[string] `json:"build_context,omitzero"`
 	Port         Opt[int]    `json:"port,omitzero"`
 	Public       Opt[bool]   `json:"public,omitzero"`
-	Command      Command     `json:"command,omitzero"`
+	// Start command, instead of the image's. A string is read like a shell reads it (&&, |, > and $PORT work: it runs with sh -c when it needs to); an array runs as it is. An image with an entrypoint gets it as arguments. null: the image's
+	Command Command `json:"command,omitzero"`
+	// Instead of the image's entrypoint, the program it always starts with; written like command. To run something else in such an image, put the whole command here. null: the image's
+	Entrypoint Command `json:"entrypoint,omitzero"`
 	// Runs once per deploy, in a container of the new version (its variables, its network, not its volumes), before it takes over: migrations, like "npx prisma migrate deploy". If it fails, the deploy fails and the running version stays. null removes it
 	ReleaseCommand Command  `json:"release_command,omitzero"`
 	Instances      Opt[int] `json:"instances,omitzero"`
@@ -277,6 +283,9 @@ type UpdateServiceInput struct {
 	AlwaysOn        Opt[bool]           `json:"always_on,omitzero"`
 	// Seconds asleep before it's stopped for good: then it holds no memory, and the next request starts it again, in seconds instead of about 0.1 s. null: it stays asleep (copies: 7200 unless given)
 	StopAfterS Opt[int] `json:"stop_after_s,omitzero"`
+	// by_key: a container of it for each key, such as a user (create_copy makes one); null: one for everybody again. Only before its first deploy
+	// One of: by_key
+	Copies Opt[string] `json:"copies,omitzero"`
 	// With copies: how many may exist
 	MaxCopies Opt[int] `json:"max_copies,omitzero"`
 	// With copies: how many may be awake at once

@@ -327,8 +327,10 @@ export interface Copy {
   url: string | null;
   /** awake: it runs. starting: it's about to. asleep: paused, on in about 0.1 s. rest: stopped, on in seconds. */
   state: "starting" | "asleep" | "rest" | "awake";
-  /** Always on: started without a visitor, never asleep, started again when it ends. By its own setting, or its service's. */
+  /** Always on: started without a visitor, never asleep, started again when it ends. By its own setting or its service's, or because it has a dedicated IP. */
   always_on: boolean;
+  /** Its own IPv4 address (…/ip), if it has one: what it sends out leaves from it, and the ports opened on it reach it. */
+  dedicated_ip: string | null;
   server_id: string | null;
   deployment_id: string | null;
   created_at: string;
@@ -1410,6 +1412,12 @@ export interface MoveCardsResult {
 export interface MoveServiceRequest {
   region: string;
   without_data?: boolean;
+}
+
+export interface OpenCopyIpPortRequest {
+  port: number;
+  protocol?: "tcp" | "udp";
+  allow: string[];
 }
 
 export interface OpenIpPortRequest {
@@ -2609,6 +2617,7 @@ export interface UpdateServiceRequest {
   private_access?: "project" | "none" | string[];
   /** Gone: a limit is a rule now (action "limit" in rules). Refused if sent. */
   rate_limits?: unknown;
+  copies?: "by_key" | null;
 }
 
 export interface UpdateVolumeRequest {
